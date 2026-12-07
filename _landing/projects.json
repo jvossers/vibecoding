@@ -34,6 +34,7 @@
     "lyric-beat-editor": { "title": "Cadence",          "group": "Tools",        "description": "Fit lyrics to a beat grid, then practise rapping them over a clap track." },
     "mass":          { "title": "Understanding the Mass", "group": "Explainers",   "description": "A guided timeline through the structure of a Catholic Mass." },
     "mise":          { "title": "Mise",                   "group": "Tools",        "description": "Snap a recipe and see it as parallel prep streams that meet at the plate (simulated)." },
+    "mcp":           { "title": "How MCP Works",          "group": "Explainers",   "description": "Diagrams and a step-through of MCP servers, local (stdio) and remote (HTTP)." },
     "meanwhile":     { "title": "Meanwhile",              "group": "Explainers",   "description": "Compare countries, regions and people on a zoomable timeline of history." },
     "piano":         { "title": "Sight Reading Practice", "group": "Teaching",     "description": "Name notes on the treble and bass clef against the clock." },
     "orrery":        { "title": "Orrery",                 "group": "Explainers",   "description": "A 3D solar system with a time slider, and a sunlight ray that shows why the Moon has phases." },
