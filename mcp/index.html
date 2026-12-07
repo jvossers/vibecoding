@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How MCP Servers Work</title>
+<meta name="description" content="A diagram-led explainer on the Model Context Protocol: local servers that run as a program on your machine, and remote servers that are just an HTTPS endpoint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ee; --surface:#ffffff; --surface-2:#ece9e1; --line:#d6d1c4;
+  --ink:#1b1a17; --ink-2:#47443c; --ink-3:#7a7568;
+  --local:#13795b; --local-soft:#d9f0e6;
+  --remote:#4453d6; --remote-soft:#e2e5fb;
+  --llm:#b0610a; --llm-soft:#fbe8d2;
+  --user:#6b6658; --user-soft:#ebe8e0;
+  --code-bg:#1d1c19; --code-ink:#e9e6dc; --code-key:#8fd3b6; --code-str:#f2c77b; --code-dim:#8b877b; --code-hdr:#a9b2ff;
+  --font:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121210; --surface:#1b1b18; --surface-2:#252521; --line:#36352f;
+    --ink:#ecebe4; --ink-2:#bebbb0; --ink-3:#8a877c;
+    --local:#45cf9c; --local-soft:#15302a;
+    --remote:#8e9bff; --remote-soft:#1f2342;
+    --llm:#f0a24d; --llm-soft:#3a2a16;
+    --user:#b3ae9f; --user-soft:#2b2a25;
+    --code-bg:#0c0c0b;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--remote)}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:.1em .35em;border-radius:5px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header.hero{padding:72px 0 36px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-.025em;margin:14px 0 18px;font-weight:700}
+h1 .l{color:var(--local)} h1 .r{color:var(--remote)}
+.lede{font-size:clamp(17px,2.1vw,20px);color:var(--ink-2);max-width:760px;margin:0}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+nav.toc a{font:500 13px/1 var(--font);text-decoration:none;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);padding:9px 13px;border-radius:99px}
+nav.toc a:hover{border-color:var(--ink-3);color:var(--ink)}
+section{padding:46px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;line-height:1.15;margin:6px 0 14px}
+h3{font-size:19px;margin:26px 0 8px}
+p{max-width:760px}
+.num{font:600 12px/1 var(--mono);color:var(--ink-3);letter-spacing:.1em}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:22px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+.seq .fig svg{min-width:520px}
+#seqsvg .msg:focus{outline:none}
+#seqsvg .msg:focus-visible .hit{stroke:var(--ink-3)}
+.fig figcaption{font-size:14px;color:var(--ink-3);margin-top:10px}
+.pill{display:inline-block;font:600 12px/1 var(--mono);padding:5px 9px;border-radius:99px;vertical-align:2px}
+.pill.l{background:var(--local-soft);color:var(--local)}
+.pill.r{background:var(--remote-soft);color:var(--remote)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:20px 0}
+@media (max-width:760px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 14px}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p{margin:0 0 6px;font-size:15px;color:var(--ink-2)}
+.card.l{border-top:4px solid var(--local)} .card.r{border-top:4px solid var(--remote)}
+pre.code{background:var(--code-bg);color:var(--code-ink);font:13px/1.55 var(--mono);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:10px 0;white-space:pre}
+pre.code .k{color:var(--code-key)} pre.code .s{color:var(--code-str)} pre.code .d{color:var(--code-dim)} pre.code .h{color:var(--code-hdr)}
+.callout{border-left:4px solid var(--ink-3);background:var(--surface);padding:12px 16px;border-radius:0 10px 10px 0;margin:18px 0;max-width:760px;color:var(--ink-2)}
+.callout strong{color:var(--ink)}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:15px}
+table.cmp th,table.cmp td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+table.cmp tr:last-child td{border-bottom:0}
+table.cmp thead th{background:var(--surface-2);font-size:13px;letter-spacing:.04em}
+table.cmp td:first-child{font-weight:600;width:22%;color:var(--ink-2)}
+table.cmp th.l{color:var(--local)} table.cmp th.r{color:var(--remote)}
+.tablewrap{overflow-x:auto}
+
+/* SVG styling */
+svg text{font-family:var(--font);fill:var(--ink)}
+svg .mono{font-family:var(--mono)}
+svg .t-title{font-weight:600;font-size:16px}
+svg .t-sub{font-size:12.5px;fill:var(--ink-3)}
+svg .t-lbl{font-size:12.5px;font-weight:500;fill:var(--ink-2)}
+svg .t-l{fill:var(--local);font-weight:600} svg .t-r{fill:var(--remote);font-weight:600} svg .t-m{fill:var(--llm);font-weight:600}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .box2{fill:var(--surface-2);stroke:var(--line);stroke-width:1.2}
+svg .b-l{fill:var(--local-soft);stroke:var(--local);stroke-width:1.6}
+svg .b-r{fill:var(--remote-soft);stroke:var(--remote);stroke-width:1.6}
+svg .b-m{fill:var(--llm-soft);stroke:var(--llm);stroke-width:1.6}
+svg .b-u{fill:var(--user-soft);stroke:var(--user);stroke-width:1.6}
+svg .zone{fill:none;stroke:var(--ink-3);stroke-width:1.4;stroke-dasharray:6 5}
+svg .zone-l{fill:var(--local-soft);fill-opacity:.35;stroke:var(--local);stroke-width:1.4;stroke-dasharray:6 5}
+svg .zone-r{fill:var(--remote-soft);fill-opacity:.35;stroke:var(--remote);stroke-width:1.4;stroke-dasharray:6 5}
+svg .w{fill:none;stroke:var(--ink-3);stroke-width:1.8}
+svg .w-l{fill:none;stroke:var(--local);stroke-width:2.2}
+svg .w-r{fill:none;stroke:var(--remote);stroke-width:2.2}
+svg .w-m{fill:none;stroke:var(--llm);stroke-width:2.2}
+svg .flow{stroke-dasharray:7 6;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+svg .mk-i{fill:var(--ink-3)} svg .mk-l{fill:var(--local)} svg .mk-r{fill:var(--remote)} svg .mk-m{fill:var(--llm)}
+@media (prefers-reduced-motion: reduce){svg .flow{animation:none}html{scroll-behavior:auto}}
+
+/* Sequence explorer */
+.seq{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:20px}
+@media (max-width:900px){.seq{grid-template-columns:1fr}}
+.seq .fig{margin:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;font:600 13px/1 var(--font);color:var(--ink-2);padding:9px 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed="true"].l{background:var(--local);color:#fff}
+.seg button[aria-pressed="true"].r{background:var(--remote);color:#fff}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px/1 var(--font);padding:10px 14px;border-radius:99px;cursor:pointer}
+.btn:hover{border-color:var(--ink-3)}
+.btn:disabled{opacity:.4;cursor:default}
+.stepcount{font:500 13px/1 var(--mono);color:var(--ink-3);margin-left:4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;min-height:420px}
+.panel .tag{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.panel h4{margin:8px 0 6px;font-size:19px;line-height:1.25}
+.panel p{margin:0 0 8px;font-size:15px;color:var(--ink-2)}
+.panel .frame{font:600 12px/1.3 var(--mono);color:var(--ink-3);margin:10px 0 0}
+.panel pre.code{flex:1;max-height:340px;overflow:auto}
+#seqsvg .msg{cursor:pointer}
+#seqsvg .msg text{font-size:12.5px}
+#seqsvg .msg .hit{fill:transparent}
+#seqsvg .msg.dim{opacity:.28}
+#seqsvg .msg.cur .hit{fill:var(--surface-2)}
+#seqsvg .msg:hover{opacity:1}
+#seqsvg .life{stroke:var(--line);stroke-width:2;stroke-dasharray:3 5}
+#seqsvg .phase{font:600 11px/1 var(--mono);letter-spacing:.08em;fill:var(--ink-3)}
+#seqsvg .phline{stroke:var(--line);stroke-width:1}
+footer{padding:40px 0 60px;color:var(--ink-3);font-size:14px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <div class="eyebrow">Explainer · Model Context Protocol</div>
+  <h1>How MCP servers work,<br>the <span class="l">local</span> kind and the <span class="r">remote</span> kind</h1>
+  <p class="lede">MCP is a standard way for an AI app to find and use tools: read your files, search a database, file a ticket. Some MCP servers are a program you run on your own machine. Others are just a URL on the internet. They speak exactly the same messages; only the pipe between them differs.</p>
+  <nav class="toc">
+    <a href="#big">1 · The big picture</a>
+    <a href="#local">2 · Local (stdio)</a>
+    <a href="#remote">3 · Remote (HTTP)</a>
+    <a href="#walk">4 · Step through a call</a>
+    <a href="#compare">5 · Side by side</a>
+    <a href="#faq">6 · Common questions</a>
+  </nav>
+</header>
+
+<!-- ================= 1. BIG PICTURE ================= -->
+<section id="big">
+<div class="wrap">
+  <div class="num">01</div>
+  <h2>The big picture: host, client, server</h2>
+  <p>Three roles show up in every MCP setup.</p>
+  <div class="grid3">
+    <div class="card"><h4>Host</h4><p>The AI app you use: Claude Desktop, Claude Code, an IDE, or your own agent. It runs the conversation and talks to the model.</p></div>
+    <div class="card"><h4>Client</h4><p>A small connector inside the host. The host creates <strong>one client per server</strong>, and each client keeps one connection open.</p></div>
+    <div class="card"><h4>Server</h4><p>The thing that offers capabilities: <em>tools</em> the model can call, <em>resources</em> it can read and <em>prompts</em> the user can pick.</p></div>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 990 450" role="img" aria-label="A host app on your computer contains a chat loop that talks to an LLM, and three MCP clients. Two connect over stdio to server processes on the same computer; the third connects over HTTPS to a server in someone else's cloud.">
+      <defs>
+        <marker id="a-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-i"/></marker>
+        <marker id="a-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-l"/></marker>
+        <marker id="a-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-r"/></marker>
+        <marker id="a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-m"/></marker>
+      </defs>
+
+      <!-- LLM -->
+      <rect x="200" y="12" width="140" height="54" rx="10" class="b-m"/>
+      <text x="270" y="36" text-anchor="middle" class="t-title">LLM</text>
+      <text x="270" y="54" text-anchor="middle" class="t-sub">usually a cloud API</text>
+
+      <!-- computer zone -->
+      <rect x="110" y="96" width="660" height="340" rx="16" class="zone"/>
+      <text x="754" y="120" text-anchor="end" class="t-lbl">Your computer</text>
+
+      <!-- user -->
+      <circle cx="52" cy="258" r="22" class="b-u"/>
+      <circle cx="52" cy="252" r="7" fill="var(--user)"/>
+      <path d="M38,270 q14,-14 28,0" fill="var(--user)"/>
+      <text x="52" y="300" text-anchor="middle" class="t-lbl">You</text>
+      <path d="M78,262 L133,262" class="w" marker-end="url(#a-i)" marker-start="url(#a-i)"/>
+
+      <!-- host -->
+      <rect x="135" y="134" width="330" height="290" rx="14" class="box"/>
+      <text x="151" y="158" class="t-title">Host app</text>
+      <text x="151" y="176" class="t-sub">e.g. Claude Code</text>
+
+      <rect x="151" y="192" width="140" height="214" rx="10" class="box2"/>
+      <text x="221" y="290" text-anchor="middle" class="t-title" style="font-size:14px">Chat +</text>
+      <text x="221" y="308" text-anchor="middle" class="t-title" style="font-size:14px">agent loop</text>
+
+      <path d="M270,68 L270,190" class="w-m flow" marker-end="url(#a-m)" marker-start="url(#a-m)"/>
+      <text x="280" y="86" class="t-sub">prompts · tool lists · tool calls · results</text>
+
+      <g>
+        <rect x="315" y="198" width="134" height="50" rx="9" class="b-l"/>
+        <text x="382" y="228" text-anchor="middle" class="t-lbl">MCP client</text>
+        <rect x="315" y="270" width="134" height="50" rx="9" class="b-l"/>
+        <text x="382" y="300" text-anchor="middle" class="t-lbl">MCP client</text>
+        <rect x="315" y="342" width="134" height="50" rx="9" class="b-r"/>
+        <text x="382" y="372" text-anchor="middle" class="t-lbl">MCP client</text>
+        <path d="M291,223 L313,223" class="w"/>
+        <path d="M291,295 L313,295" class="w"/>
+        <path d="M291,367 L313,367" class="w"/>
+      </g>
+
+      <!-- local servers -->
+      <rect x="580" y="194" width="170" height="58" rx="10" class="b-l"/>
+      <text x="665" y="218" text-anchor="middle" class="t-title" style="font-size:14px">Filesystem server</text>
+      <text x="665" y="238" text-anchor="middle" class="t-sub">a process on your machine</text>
+      <rect x="580" y="266" width="170" height="58" rx="10" class="b-l"/>
+      <text x="665" y="290" text-anchor="middle" class="t-title" style="font-size:14px">Git server</text>
+      <text x="665" y="310" text-anchor="middle" class="t-sub">a process on your machine</text>
+
+      <path d="M451,223 L578,223" class="w-l flow" marker-end="url(#a-l)" marker-start="url(#a-l)"/>
+      <text x="514" y="214" text-anchor="middle" class="t-l mono" style="font-size:12px">stdio</text>
+      <path d="M451,295 L578,295" class="w-l flow" marker-end="url(#a-l)" marker-start="url(#a-l)"/>
+      <text x="514" y="286" text-anchor="middle" class="t-l mono" style="font-size:12px">stdio</text>
+
+      <!-- remote -->
+      <rect x="790" y="300" width="190" height="136" rx="16" class="zone-r"/>
+      <text x="885" y="322" text-anchor="middle" class="t-lbl">Someone's cloud</text>
+      <rect x="802" y="338" width="166" height="60" rx="10" class="b-r"/>
+      <text x="885" y="362" text-anchor="middle" class="t-title" style="font-size:14px">Weather server</text>
+      <text x="885" y="382" text-anchor="middle" class="t-sub mono" style="font-size:11px">https://…/mcp</text>
+
+      <path d="M451,367 L800,367" class="w-r flow" marker-end="url(#a-r)" marker-start="url(#a-r)"/>
+      <text x="610" y="358" text-anchor="middle" class="t-r mono" style="font-size:12px">HTTPS</text>
+    </svg>
+    <figcaption>One host, three clients, three servers. Green = local servers the host starts itself. Blue = a remote server it reaches over the internet. The model never talks to a server directly; the host is always in the middle.</figcaption>
+  </figure>
+
+  <h3>What actually travels down the wire</h3>
+  <p>Every message is a small <strong>JSON-RPC 2.0</strong> object: a request with an <code>id</code> and a <code>method</code>, a response with the same <code>id</code> and a <code>result</code>, or a one-way notification. The main methods are the same for every server:</p>
+  <pre class="code"><span class="d">// the client asks what the server can do…</span>
+{ <span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="k">"id"</span>: 2, <span class="k">"method"</span>: <span class="s">"tools/list"</span> }
+
+<span class="d">// …and later calls one of the tools</span>
+{ <span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="k">"id"</span>: 3, <span class="k">"method"</span>: <span class="s">"tools/call"</span>,
+  <span class="k">"params"</span>: { <span class="k">"name"</span>: <span class="s">"get_forecast"</span>, <span class="k">"arguments"</span>: { <span class="k">"city"</span>: <span class="s">"Leeds"</span> } } }</pre>
+  <p>Those bytes have to get from the client to the server somehow. MCP defines two standard <strong>transports</strong>, and they are the two flavours of server:</p>
+  <div class="grid2">
+    <div class="card l"><h4><span class="pill l">stdio</span>&nbsp; Local server</h4><p>The host <strong>starts a program</strong> on your machine and talks to it through its standard input and output, like a pipe in a terminal.</p></div>
+    <div class="card r"><h4><span class="pill r">Streamable HTTP</span>&nbsp; Remote server</h4><p>The server is <strong>already running somewhere</strong>. The host sends each message as an HTTPS POST to one URL, like calling any web API.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 2. LOCAL ================= -->
+<section id="local">
+<div class="wrap">
+  <div class="num">02</div>
+  <h2><span class="pill l">stdio</span> Local servers: a program the host runs for you</h2>
+  <p>A local MCP server is an ordinary executable: a Node package, a Python script, a Go binary, a Docker container. You tell the host the <em>command</em> to run. When the host starts, it launches that command as a <strong>child process</strong>, writes JSON-RPC messages to the process's <code>stdin</code> and reads replies from its <code>stdout</code>, one JSON object per line. When the host quits, the process is stopped.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 980 410" role="img" aria-label="On your computer, the host app spawns a server process. Requests go down stdin, responses come back on stdout, logs go to stderr. The process can read local files, run git or open a local database, and can call an internet API using a key from its environment variables.">
+      <defs>
+        <marker id="b-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-i"/></marker>
+        <marker id="b-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-l"/></marker>
+      </defs>
+      <rect x="16" y="20" width="724" height="376" rx="18" class="zone-l"/>
+      <text x="36" y="384" class="t-lbl">Your computer: everything in this box runs locally</text>
+
+      <!-- host -->
+      <rect x="44" y="76" width="210" height="190" rx="12" class="box"/>
+      <text x="62" y="102" class="t-title">Host app</text>
+      <text x="62" y="120" class="t-sub">reads its config file</text>
+      <rect x="62" y="150" width="174" height="96" rx="9" class="b-l"/>
+      <text x="149" y="192" text-anchor="middle" class="t-lbl">MCP client</text>
+      <text x="149" y="212" text-anchor="middle" class="t-sub">owns the pipes</text>
+
+      <!-- spawn -->
+      <path d="M200,76 C220,30 400,30 452,74" class="w" stroke-dasharray="5 5" marker-end="url(#b-i)"/>
+      <text x="326" y="34" text-anchor="middle" class="t-lbl">① starts it: <tspan class="mono" style="font-size:12px">npx -y @example/weather-mcp</tspan></text>
+
+      <!-- process -->
+      <rect x="450" y="76" width="250" height="190" rx="12" class="b-l"/>
+      <text x="468" y="102" class="t-title">Server process</text>
+      <text x="468" y="120" class="t-sub">node · python · a binary · docker</text>
+      <text x="468" y="150" class="t-lbl">• runs with <tspan font-weight="700">your</tspan> permissions</text>
+      <text x="468" y="172" class="t-lbl">• one user: you</text>
+      <text x="468" y="194" class="t-lbl">• lives as long as the host</text>
+      <text x="468" y="216" class="t-lbl">• secrets come from env vars</text>
+
+      <!-- pipes -->
+      <path d="M238,170 L448,170" class="w-l flow" marker-end="url(#b-l)"/>
+      <text x="343" y="160" text-anchor="middle" class="t-l mono" style="font-size:12.5px">stdin → requests</text>
+      <path d="M448,226 L238,226" class="w-l flow" marker-end="url(#b-l)"/>
+      <text x="343" y="250" text-anchor="middle" class="t-l mono" style="font-size:12.5px">← stdout: responses</text>
+
+      <!-- stderr -->
+      <path d="M520,266 L520,300 L300,300" class="w" stroke-dasharray="4 4" marker-end="url(#b-i)"/>
+      <rect x="140" y="282" width="158" height="36" rx="8" class="box2"/>
+      <text x="219" y="305" text-anchor="middle" class="t-sub mono">stderr → host logs</text>
+
+      <!-- local resources -->
+      <rect x="440" y="330" width="80" height="44" rx="8" class="box"/>
+      <text x="480" y="357" text-anchor="middle" class="t-lbl">Files</text>
+      <rect x="530" y="330" width="90" height="44" rx="8" class="box"/>
+      <text x="575" y="357" text-anchor="middle" class="t-lbl">git · shell</text>
+      <rect x="630" y="330" width="90" height="44" rx="8" class="box"/>
+      <text x="675" y="357" text-anchor="middle" class="t-lbl">Local DB</text>
+      <path d="M600,266 L600,284 M480,328 L480,312 L675,312 L675,328 M575,312 L575,328 M600,284 L600,312" class="w"/>
+
+      <!-- internet API -->
+      <path d="M700,140 L812,140" class="w flow" marker-end="url(#b-i)"/>
+      <text x="756" y="130" text-anchor="middle" class="t-sub">optional</text>
+      <rect x="814" y="100" width="150" height="82" rx="12" class="box"/>
+      <text x="889" y="128" text-anchor="middle" class="t-title" style="font-size:14px">Weather API</text>
+      <text x="889" y="148" text-anchor="middle" class="t-sub">on the internet</text>
+      <text x="889" y="166" text-anchor="middle" class="t-sub mono" style="font-size:11px">key from env var</text>
+    </svg>
+    <figcaption>No network port is opened. The "connection" is just the two pipes between the host and the process it started.</figcaption>
+  </figure>
+
+  <h3>How you set one up</h3>
+  <p>You add an entry to the host's config: the command, its arguments and any environment variables. The host does the rest every time it starts.</p>
+  <pre class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"weather"</span>: {
+      <span class="k">"command"</span>: <span class="s">"npx"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"@example/weather-mcp"</span>],
+      <span class="k">"env"</span>: { <span class="k">"WEATHER_API_KEY"</span>: <span class="s">"sk-…"</span> }
+    }
+  }
+}</pre>
+  <div class="grid2">
+    <div class="card l"><h4>Good at</h4><p>Anything that needs your machine: files on disk, your git repos, a local database, a browser you're logged into, command-line tools. Fast, works offline, nothing to host.</p></div>
+    <div class="card l"><h4>Watch out for</h4><p>It's real code running as you, with access to whatever you can access. Only install servers you trust. You also need the runtime (Node, Python, Docker) installed, and API keys sit in a config file on disk.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 3. REMOTE ================= -->
+<section id="remote">
+<div class="wrap">
+  <div class="num">03</div>
+  <h2><span class="pill r">HTTP</span> Remote servers: it's just an API</h2>
+  <p>A remote MCP server is a web service with a single endpoint, often <code>https://something/mcp</code>. Nothing gets installed or started on your machine. The client sends every JSON-RPC message as the body of an <strong>HTTP POST</strong> to that URL. The server answers either with plain JSON, or with a <strong>Server-Sent Events</strong> stream when it wants to send progress updates or several messages before the final result. That's why the transport is called <em>Streamable HTTP</em>.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 980 410" role="img" aria-label="The host app sends HTTPS POST requests with a JSON-RPC body and a bearer token to the provider's MCP endpoint, which replies with JSON or an SSE stream. The endpoint wraps the provider's existing REST API and database. A separate OAuth server issues the token after a one-time sign-in.">
+      <defs>
+        <marker id="c-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-i"/></marker>
+        <marker id="c-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-r"/></marker>
+      </defs>
+      <rect x="16" y="20" width="262" height="376" rx="18" class="zone"/>
+      <text x="34" y="46" class="t-lbl">Your computer</text>
+      <text x="34" y="64" class="t-sub">(or the host's own cloud)</text>
+
+      <rect x="40" y="96" width="214" height="170" rx="12" class="box"/>
+      <text x="58" y="122" class="t-title">Host app</text>
+      <text x="58" y="140" class="t-sub">just needs a URL</text>
+      <rect x="58" y="160" width="178" height="86" rx="9" class="b-r"/>
+      <text x="147" y="198" text-anchor="middle" class="t-lbl">MCP client</text>
+      <text x="147" y="218" text-anchor="middle" class="t-sub">an HTTP client</text>
+
+      <!-- internet -->
+      <text x="425" y="60" text-anchor="middle" class="t-sub" style="letter-spacing:.14em">THE INTERNET</text>
+      <path d="M238,176 L612,176" class="w-r flow" marker-end="url(#c-r)"/>
+      <text x="425" y="152" text-anchor="middle" class="t-r mono" style="font-size:12.5px">POST /mcp</text>
+      <text x="425" y="168" text-anchor="middle" class="t-sub mono" style="font-size:11px">Authorization: Bearer … · JSON-RPC body</text>
+      <path d="M612,232 L238,232" class="w-r flow" marker-end="url(#c-r)"/>
+      <text x="425" y="256" text-anchor="middle" class="t-r mono" style="font-size:12.5px">200 JSON  or  SSE stream</text>
+      <text x="425" y="272" text-anchor="middle" class="t-sub mono" style="font-size:11px">Mcp-Session-Id: 1868a90c…</text>
+
+      <!-- oauth -->
+      <path d="M147,266 L147,348 L612,348" class="w" stroke-dasharray="5 5" marker-end="url(#c-i)"/>
+      <text x="380" y="340" text-anchor="middle" class="t-sub">one-time sign-in in your browser → access token</text>
+
+      <!-- provider -->
+      <rect x="590" y="20" width="374" height="376" rx="18" class="zone-r"/>
+      <text x="608" y="46" class="t-lbl">The provider's servers</text>
+
+      <rect x="614" y="96" width="170" height="170" rx="12" class="b-r"/>
+      <text x="632" y="122" class="t-title">MCP server</text>
+      <text x="632" y="140" class="t-sub mono" style="font-size:11px">https://…/mcp</text>
+      <text x="632" y="172" class="t-lbl">• always running</text>
+      <text x="632" y="194" class="t-lbl">• many users at once</text>
+      <text x="632" y="216" class="t-lbl">• checks your token</text>
+      <text x="632" y="238" class="t-lbl">• a thin layer</text>
+
+      <rect x="810" y="96" width="136" height="70" rx="10" class="box"/>
+      <text x="878" y="126" text-anchor="middle" class="t-title" style="font-size:14px">Existing</text>
+      <text x="878" y="146" text-anchor="middle" class="t-title" style="font-size:14px">REST API</text>
+      <rect x="810" y="196" width="136" height="70" rx="10" class="box"/>
+      <text x="878" y="236" text-anchor="middle" class="t-title" style="font-size:14px">Database</text>
+      <path d="M784,131 L808,131" class="w" marker-end="url(#c-i)"/>
+      <path d="M878,166 L878,194" class="w" marker-end="url(#c-i)"/>
+
+      <rect x="614" y="318" width="170" height="60" rx="10" class="box"/>
+      <text x="699" y="344" text-anchor="middle" class="t-title" style="font-size:14px">OAuth server</text>
+      <text x="699" y="364" text-anchor="middle" class="t-sub">issues tokens</text>
+    </svg>
+    <figcaption>To the host it's an API with exactly one URL. Behind that URL, the provider usually just translates MCP tool calls into calls to the API it already had.</figcaption>
+  </figure>
+
+  <h3>How you set one up</h3>
+  <p>Paste in a URL. If the server needs you to log in, the host opens your browser for a normal OAuth sign-in the first time, then keeps the token.</p>
+  <pre class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"weather"</span>: {
+      <span class="k">"type"</span>: <span class="s">"http"</span>,
+      <span class="k">"url"</span>: <span class="s">"https://weather.example.com/mcp"</span>
+    }
+  }
+}</pre>
+  <div class="grid2">
+    <div class="card r"><h4>Good at</h4><p>Online services: issue trackers, CRMs, payments, docs, search. Nothing to install, works from phones and web apps, the provider handles updates, and access can be revoked from their side.</p></div>
+    <div class="card r"><h4>Watch out for</h4><p>It can't see your machine: no local files or tools. Your data goes to the provider. And someone has to run, secure and scale the server, though for a SaaS that's them, not you.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 4. WALKTHROUGH ================= -->
+<section id="walk">
+<div class="wrap">
+  <div class="num">04</div>
+  <h2>Step through one conversation</h2>
+  <p>Here's what happens when you ask an assistant "What's the weather in Leeds tomorrow?" with a weather MCP server connected. Switch between the flavours: the JSON is <strong>identical</strong>, only the wrapping around it changes. Click any arrow to jump to it.</p>
+
+  <div class="ctrl">
+    <div class="seg" role="group" aria-label="Transport">
+      <button class="l" id="tL" aria-pressed="true">Local · stdio</button>
+      <button class="r" id="tR" aria-pressed="false">Remote · HTTP</button>
+    </div>
+    <button class="btn" id="prev">← Back</button>
+    <button class="btn" id="next">Next →</button>
+    <button class="btn" id="play">▶ Play</button>
+    <span class="stepcount" id="count"></span>
+  </div>
+
+  <div class="seq">
+    <figure class="fig"><svg id="seqsvg" viewBox="0 0 760 660" role="img" aria-label="Sequence diagram of an MCP session between you, the LLM, the host and the server"></svg></figure>
+    <div class="panel" aria-live="polite">
+      <div class="tag" id="ptag"></div>
+      <h4 id="ptitle"></h4>
+      <p id="pbody"></p>
+      <div class="frame" id="pframe"></div>
+      <pre class="code" id="pcode"></pre>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 5. COMPARE ================= -->
+<section id="compare">
+<div class="wrap">
+  <div class="num">05</div>
+  <h2>Side by side</h2>
+  <div class="tablewrap">
+  <table class="cmp">
+    <thead><tr><th></th><th class="l">Local · stdio</th><th class="r">Remote · Streamable HTTP</th></tr></thead>
+    <tbody>
+      <tr><td>What it is</td><td>An executable on your machine</td><td>A web service at a URL</td></tr>
+      <tr><td>Config</td><td><code>command</code> + <code>args</code> + <code>env</code></td><td><code>url</code></td></tr>
+      <tr><td>Who starts it</td><td>The host, as a child process</td><td>Nobody: it's already running</td></tr>
+      <tr><td>Wire</td><td>JSON lines on stdin / stdout</td><td>HTTP POST, reply as JSON or SSE</td></tr>
+      <tr><td>Messages</td><td colspan="2" style="text-align:center">Same JSON-RPC: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>, <code>resources/read</code>…</td></tr>
+      <tr><td>Auth</td><td>Implicit: it runs as you. API keys in env vars</td><td>OAuth 2.1 bearer tokens, or an API key header</td></tr>
+      <tr><td>Can reach</td><td>Your files, apps, network, and the internet</td><td>Only what's on the provider's side</td></tr>
+      <tr><td>Users</td><td>One (you), one process per host</td><td>Many, separated by session and token</td></tr>
+      <tr><td>Needs installed</td><td>The runtime (Node, Python, Docker…)</td><td>Nothing</td></tr>
+      <tr><td>Updates</td><td>When you update the package</td><td>Whenever the provider deploys</td></tr>
+      <tr><td>Typical examples</td><td>Filesystem, git, a local database, browser automation</td><td>Issue trackers, CRMs, payments, SaaS docs</td></tr>
+      <tr><td>Main risk</td><td>Untrusted code with your permissions</td><td>Your data leaves your machine; token theft</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<!-- ================= 6. FAQ ================= -->
+<section id="faq">
+<div class="wrap">
+  <div class="num">06</div>
+  <h2>Common questions</h2>
+
+  <h3>If a remote server is "just an API", why not call the API directly?</h3>
+  <p>A normal REST API is written for programmers who read its docs. An MCP server is written for a model that reads <code>tools/list</code> at runtime: every tool comes with a name, a plain-English description and a JSON Schema for its inputs, so any MCP host can use any MCP server without custom code. The protocol also covers the plumbing a REST API leaves to you: version and capability negotiation, progress updates, cancellation, and a standard way to sign in.</p>
+
+  <h3>Does the model connect to the server?</h3>
+  <p>No. The model only ever sees text and tool definitions that the host puts in its prompt, and it only ever <em>asks</em> for a tool call. The host decides whether to run it (often after asking you), makes the actual MCP request, and hands the result back to the model.</p>
+
+  <h3>Can a local server use the internet?</h3>
+  <p>Yes. "Local" is about where the server <em>runs</em>, not what it talks to. A local weather server would run on your laptop and call a weather API itself, using a key from its environment.</p>
+
+  <h3>Can I use a remote server from an app that only supports local ones?</h3>
+  <p>Yes, with a <strong>bridge</strong>: a tiny local server that the host starts over stdio and that forwards every message to the remote URL over HTTP. To the host it looks local; to the remote server it looks like any HTTP client.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 900 120" role="img" aria-label="Host to local bridge process over stdio, bridge to remote server over HTTPS.">
+      <defs>
+        <marker id="d-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-l"/></marker>
+        <marker id="d-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" class="mk-r"/></marker>
+      </defs>
+      <rect x="20" y="30" width="180" height="60" rx="10" class="box"/>
+      <text x="110" y="66" text-anchor="middle" class="t-title" style="font-size:14px">Host app</text>
+      <path d="M200,60 L338,60" class="w-l flow" marker-end="url(#d-l)" marker-start="url(#d-l)"/>
+      <text x="269" y="50" text-anchor="middle" class="t-l mono" style="font-size:12px">stdio</text>
+      <rect x="340" y="30" width="200" height="60" rx="10" class="b-l"/>
+      <text x="440" y="56" text-anchor="middle" class="t-title" style="font-size:14px">Bridge process</text>
+      <text x="440" y="76" text-anchor="middle" class="t-sub">local, forwards messages</text>
+      <path d="M540,60 L678,60" class="w-r flow" marker-end="url(#d-r)" marker-start="url(#d-r)"/>
+      <text x="609" y="50" text-anchor="middle" class="t-r mono" style="font-size:12px">HTTPS</text>
+      <rect x="680" y="30" width="200" height="60" rx="10" class="b-r"/>
+      <text x="780" y="56" text-anchor="middle" class="t-title" style="font-size:14px">Remote MCP server</text>
+      <text x="780" y="76" text-anchor="middle" class="t-sub mono" style="font-size:11px">https://…/mcp</text>
+    </svg>
+  </figure>
+
+  <h3>Can a local server use HTTP instead of stdio?</h3>
+  <p>It can: some local servers listen on <code>http://localhost:PORT/mcp</code> so several apps can share one running copy. It is then technically an HTTP server that happens to run on your machine, and it should only listen on localhost and check the <code>Origin</code> header so web pages can't talk to it.</p>
+
+  <h3>What happened to "HTTP + SSE"?</h3>
+  <p>Early versions of MCP used two endpoints for remote servers: one long-lived SSE stream for messages from the server and a separate POST endpoint for messages to it. The March 2025 version of the spec replaced that with Streamable HTTP's single endpoint. You will still see the old style mentioned in older docs and servers.</p>
+
+  <div class="callout"><strong>The one-line summary.</strong> An MCP server is a set of self-describing tools behind a standard JSON-RPC interface. A <span style="color:var(--local);font-weight:600">local</span> one is a program the host runs and pipes messages through. A <span style="color:var(--remote);font-weight:600">remote</span> one is a URL the host POSTs messages to.</div>
+</div>
+</section>
+
+<footer>
+  <div class="wrap">Based on the Model Context Protocol specification (<a href="https://modelcontextprotocol.io/">modelcontextprotocol.io</a>). The weather server, its package name and URLs are made-up examples.</div>
+</footer>
+
+<script>
+(() => {
+  const LANES = { user: 75, llm: 265, host: 470, server: 680 };
+  const LANE_INFO = [
+    ['user', 'You', 'b-u'],
+    ['llm', 'LLM', 'b-m'],
+    ['host', 'Host · MCP client', 'box'],
+    ['server', 'MCP server', 'srv']
+  ];
+
+  const j = o => JSON.stringify(o, null, 2);
+  const hl = s => s
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(?:[^"\\]|\\.)*")(\s*:)/g, '<span class="k">$1</span>$2')
+    .replace(/(:\s*|\[\s*|,\s*)("(?:[^"\\]|\\.)*")/g, '$1<span class="s">$2</span>');
+
+  const PV = '2025-06-18';
+  const SID = '1868a90c-3f1e-4b5a-9d2a-6b1c0e7f42aa';
+  const msg = {
+    init: { jsonrpc:'2.0', id:1, method:'initialize', params:{ protocolVersion:PV, capabilities:{ elicitation:{} }, clientInfo:{ name:'my-host', version:'1.4.0' } } },
+    initRes: { jsonrpc:'2.0', id:1, result:{ protocolVersion:PV, capabilities:{ tools:{ listChanged:true } }, serverInfo:{ name:'weather', version:'2.1.0' }, instructions:'Use get_forecast for weather questions.' } },
+    inited: { jsonrpc:'2.0', method:'notifications/initialized' },
+    list: { jsonrpc:'2.0', id:2, method:'tools/list' },
+    listRes: { jsonrpc:'2.0', id:2, result:{ tools:[ { name:'get_forecast', description:'Get the weather forecast for a city.', inputSchema:{ type:'object', properties:{ city:{ type:'string' }, days:{ type:'integer', minimum:1, maximum:7 } }, required:['city'] } } ] } },
+    call: { jsonrpc:'2.0', id:3, method:'tools/call', params:{ name:'get_forecast', arguments:{ city:'Leeds', days:1 } } },
+    callRes: { jsonrpc:'2.0', id:3, result:{ content:[ { type:'text', text:'Leeds, tomorrow: 14°C, light rain, wind 18 km/h.' } ], isError:false } }
+  };
+
+  const stdioIn = (o, note) => ({ frame: `→ written to the server's stdin, as ONE line ending in \\n`, code: hl(j(o)) + (note ? `\n\n<span class="d">${note}</span>` : '') });
+  const stdioOut = (o, note) => ({ frame: `← read from the server's stdout, one line`, code: hl(j(o)) + (note ? `\n\n<span class="d">${note}</span>` : '') });
+  const hdr = s => `<span class="h">${s}</span>`;
+  const post = (o, {session=true, extra=''}={}) => ({
+    frame: '→ HTTP request',
+    code: hdr(`POST /mcp HTTP/1.1
+Host: weather.example.com
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer eyJhbGciOi…`) + (session ? '\n' + hdr(`Mcp-Session-Id: ${SID.slice(0,8)}…
+MCP-Protocol-Version: ${PV}`) : '') + extra + '\n\n' + hl(j(o))
+  });
+  const resp = (head, body) => ({ frame: '← HTTP response', code: hdr(head) + (body ? '\n\n' + body : '') });
+
+  const NOT_MCP = 'Not MCP: this is the host talking to the model (for example through the Messages API). It looks the same whichever transport the server uses.';
+
+  const STEPS = [
+    { from:'host', to:'server', label:{ l:'start the process', r:'connect (sign in once)' }, phase:'SET-UP', dashed:true,
+      title:{ l:'The host starts the server', r:'The host finds the server' },
+      body:{ l:'At launch the host reads its config and runs the command as a child process, keeping hold of its stdin and stdout. The API key travels as an environment variable. No port, no URL, no login.',
+             r:'Nothing to start: the server is already running. If it needs a login, the first request comes back 401 with a link to its auth metadata; the host runs an OAuth sign-in in your browser and stores the access token.' },
+      wire:{
+        l:{ frame:'what the host effectively runs', code:`<span class="d">$</span> WEATHER_API_KEY=sk-… npx -y @example/weather-mcp\n\n<span class="d"># stdin  ← host writes requests here\n# stdout → host reads responses here\n# stderr → host's log file</span>` },
+        r:{ frame:'← first attempt without a token', code: hdr(`HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer resource_metadata=
+  "https://weather.example.com/.well-known/oauth-protected-resource"`) + `\n\n<span class="d"># host discovers the OAuth server, opens your browser,\n# you approve, host receives an access token.</span>` }
+      }},
+    { from:'host', to:'server', label:'initialize', phase:'HANDSHAKE',
+      title:'Handshake: "here\'s who I am"', body:'The client says which protocol version it speaks and which optional features it supports.',
+      wire:{ l:stdioIn(msg.init), r:post(msg.init, {session:false}) } },
+    { from:'server', to:'host', label:'initialize result: capabilities',
+      title:'Server: "here\'s what I can do"', body:'The server picks the protocol version, lists its capabilities (here: tools) and can add instructions for the model.',
+      wire:{ l:stdioOut(msg.initRes), r:resp(`HTTP/1.1 200 OK
+Content-Type: application/json
+Mcp-Session-Id: ${SID}`, hl(j(msg.initRes)) + `\n\n<span class="d">// the client sends Mcp-Session-Id on every later request</span>`) } },
+    { from:'host', to:'server', label:'notifications/initialized',
+      title:'Client: "ready"', body:'A notification has no id and gets no reply. From now on either side may send requests.',
+      wire:{ l:stdioIn(msg.inited), r:{ frame:'→ request, then ← response', code: post(msg.inited).code + '\n\n' + hdr('HTTP/1.1 202 Accepted') } } },
+    { from:'host', to:'server', label:'tools/list', phase:'DISCOVERY',
+      title:'Which tools are there?', body:'The client asks for the tool catalogue. Servers can also offer resources/list and prompts/list.',
+      wire:{ l:stdioIn(msg.list), r:post(msg.list) } },
+    { from:'server', to:'host', label:'tools: get_forecast(city, days)',
+      title:'A self-describing tool', body:'Each tool has a name, a description written for the model, and a JSON Schema for its arguments. This is what lets any host use any server without custom code.',
+      wire:{ l:stdioOut(msg.listRes), r:resp(`HTTP/1.1 200 OK
+Content-Type: application/json`, hl(j(msg.listRes))) } },
+    { from:'user', to:'host', label:'"Weather in Leeds tomorrow?"', phase:'CONVERSATION',
+      title:'You ask a question', body:'Up to now nothing involved the model. The MCP connection was ready and waiting.',
+      wire:{ both:{ frame:'typed into the chat', code:'<span class="s">What\'s the weather in Leeds tomorrow?</span>' } } },
+    { from:'host', to:'llm', label:'your message + tool definitions',
+      title:'The host tells the model about the tools', body:NOT_MCP + ' The host converts each MCP tool into the model\'s tool format.',
+      wire:{ both:{ frame:'host → model (simplified)', code:hl(j({ messages:[{ role:'user', content:"What's the weather in Leeds tomorrow?" }], tools:[{ name:'get_forecast', description:'Get the weather forecast for a city.', input_schema:{ type:'object', properties:{ city:{type:'string'}, days:{type:'integer'} }, required:['city'] } }] })) } } },
+    { from:'llm', to:'host', label:'use get_forecast(Leeds, 1)',
+      title:'The model asks for a tool call', body:'The model can\'t run anything. It replies with a structured request, and the host decides whether to run it, often after asking you to approve.',
+      wire:{ both:{ frame:'model → host (simplified)', code:hl(j({ type:'tool_use', id:'toolu_01', name:'get_forecast', input:{ city:'Leeds', days:1 } })) } } },
+    { from:'host', to:'server', label:'tools/call get_forecast', phase:'TOOL CALL',
+      title:'The client calls the tool', body:{ l:'Down the stdin pipe to the process.', r:'Another POST to the same URL, with the session id and token.' },
+      wire:{ l:stdioIn(msg.call), r:post(msg.call) } },
+    { from:'server', to:'host', label:'result: 14°C, light rain',
+      title:'The server does the work and replies',
+      body:{ l:'The process calls the weather API itself, using the key from its environment, then writes the result to stdout.',
+             r:'The provider\'s server calls its own backend. Here it chooses to reply as an SSE stream, which lets it send progress notifications before the result.' },
+      wire:{ l:stdioOut(msg.callRes), r:resp(`HTTP/1.1 200 OK
+Content-Type: text/event-stream`, `<span class="d">event:</span> message\n<span class="d">data:</span> ` + hl(JSON.stringify({ jsonrpc:'2.0', method:'notifications/progress', params:{ progressToken:'p1', progress:1, total:2 } })) + `\n\n<span class="d">event:</span> message\n<span class="d">data:</span> ` + hl(JSON.stringify(msg.callRes)) + `\n\n<span class="d">// stream closes after the final result</span>`) } },
+    { from:'host', to:'llm', label:'tool result',
+      title:'The result goes back to the model', body:NOT_MCP,
+      wire:{ both:{ frame:'host → model (simplified)', code:hl(j({ type:'tool_result', tool_use_id:'toolu_01', content:'Leeds, tomorrow: 14°C, light rain, wind 18 km/h.' })) } } },
+    { from:'llm', to:'host', label:'final answer',
+      title:'The model writes the answer', body:'It might call more tools first. Each one repeats steps 10 to 12 over the same open connection.',
+      wire:{ both:{ frame:'model → host', code:'<span class="s">Tomorrow in Leeds expect around 14°C with light rain and a moderate breeze. Take a coat.</span>' } } },
+    { from:'host', to:'user', label:'"About 14°C, light rain"',
+      title:'You get your answer', body:{ l:'The server process keeps running until the host quits, then the host closes stdin and the process exits.', r:'The session stays open for the next question. When the host is done it can send an HTTP DELETE with the session id to end it.' },
+      wire:{ l:{ frame:'on shutdown', code:'<span class="d"># host closes the server\'s stdin\n# process exits (host sends SIGTERM if it doesn\'t)</span>' },
+             r:{ frame:'→ on shutdown (optional)', code:hdr(`DELETE /mcp HTTP/1.1
+Host: weather.example.com
+Mcp-Session-Id: ${SID.slice(0,8)}…`) } } }
+  ];
+
+  let mode = 'l', cur = 0, timer = null;
+  const pick = v => (v && typeof v === 'object' && ('l' in v || 'r' in v)) ? v[mode] : v;
+
+  const svg = document.getElementById('seqsvg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a = {}, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const TOP = 92, ROW = 38;
+
+  function draw() {
+    svg.innerHTML = '';
+    const defs = el('defs');
+    for (const c of ['i','l','r','m']) {
+      const m = el('marker', { id:'s-'+c, viewBox:'0 0 10 10', refX:9, refY:5, markerWidth:7, markerHeight:7, orient:'auto-start-reverse' });
+      m.appendChild(el('path', { d:'M0,0 L10,5 L0,10z', class:'mk-'+c }));
+      defs.appendChild(m);
+    }
+    svg.appendChild(defs);
+    const srvClass = mode === 'l' ? 'b-l' : 'b-r';
+    for (const [k, name, cls] of LANE_INFO) {
+      const x = LANES[k];
+      svg.appendChild(el('line', { x1:x, y1:58, x2:x, y2:TOP + STEPS.length*ROW + 6, class:'life' }));
+      svg.appendChild(el('rect', { x:x-65, y:14, width:130, height:44, rx:9, class: cls === 'srv' ? srvClass : cls }));
+      svg.appendChild(el('text', { x, y:41, 'text-anchor':'middle', class:'t-title', style:'font-size:13.5px' }, k === 'server' ? (mode === 'l' ? 'Server process' : 'Server at URL') : name));
+    }
+    STEPS.forEach((s, i) => {
+      const y = TOP + i*ROW + 20;
+      if (s.phase) {
+        svg.appendChild(el('line', { x1:10, y1:y-20, x2:750, y2:y-20, class:'phline' }));
+        svg.appendChild(el('text', { x:12, y:y-8, class:'phase' }, s.phase));
+      }
+      const g = el('g', { class:'msg', 'data-i':i, tabindex:0, role:'button', 'aria-label':`Step ${i+1}: ${pick(s.label)}` });
+      g.appendChild(el('rect', { x:10, y:y-18, width:740, height:ROW-2, rx:6, class:'hit' }));
+      const x1 = LANES[s.from], x2 = LANES[s.to];
+      const isMcp = (s.from === 'host' && s.to === 'server') || (s.from === 'server' && s.to === 'host');
+      const isLlm = s.from === 'llm' || s.to === 'llm';
+      const c = isMcp ? mode : isLlm ? 'm' : 'i';
+      const dir = Math.sign(x2 - x1);
+      g.appendChild(el('path', { d:`M${x1 + dir*4},${y+6} L${x2 - dir*4},${y+6}`, class:(c==='i' ? 'w' : 'w-'+c) + (i === cur ? ' flow' : ''), 'marker-end':`url(#s-${c})`, ...(s.dashed ? { 'stroke-dasharray':'6 5' } : {}) }));
+      const mid = (x1 + x2) / 2;
+      g.appendChild(el('text', { x:mid, y:y-1, 'text-anchor':'middle', class: isMcp ? 'mono' : '', style: isMcp ? 'font-size:12px' : '' }, `${i+1}. ${pick(s.label)}`));
+      g.addEventListener('click', () => { stop(); go(i); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); go(i); } });
+      svg.appendChild(g);
+    });
+    mark();
+  }
+
+  function mark() {
+    svg.querySelectorAll('.msg').forEach(g => {
+      const i = +g.dataset.i;
+      g.classList.toggle('dim', i > cur);
+      g.classList.toggle('cur', i === cur);
+      const p = g.querySelector('path');
+      p.classList.toggle('flow', i === cur);
+    });
+  }
+
+  function render() {
+    const s = STEPS[cur];
+    const isMcp = (s.from === 'host' && s.to === 'server') || (s.from === 'server' && s.to === 'host');
+    const tag = document.getElementById('ptag');
+    tag.textContent = isMcp ? (mode === 'l' ? 'MCP · over stdio' : 'MCP · over HTTP') : (s.from === 'llm' || s.to === 'llm') ? 'host ↔ model' : 'host ↔ you';
+    tag.style.color = isMcp ? (mode === 'l' ? 'var(--local)' : 'var(--remote)') : (s.from === 'llm' || s.to === 'llm') ? 'var(--llm)' : 'var(--ink-3)';
+    document.getElementById('ptitle').textContent = `${cur+1}. ${pick(s.title)}`;
+    document.getElementById('pbody').textContent = pick(s.body);
+    const w = s.wire.both || s.wire[mode];
+    document.getElementById('pframe').textContent = w.frame;
+    document.getElementById('pcode').innerHTML = w.code;
+    document.getElementById('count').textContent = `step ${cur+1} / ${STEPS.length}`;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === STEPS.length - 1;
+  }
+
+  function go(i) { cur = Math.max(0, Math.min(STEPS.length - 1, i)); mark(); render(); }
+  function setMode(m) {
+    mode = m;
+    document.getElementById('tL').setAttribute('aria-pressed', m === 'l');
+    document.getElementById('tR').setAttribute('aria-pressed', m === 'r');
+    draw(); render();
+  }
+  function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+  function play() {
+    if (timer) return stop();
+    if (cur === STEPS.length - 1) go(0);
+    document.getElementById('play').textContent = '❚❚ Pause';
+    timer = setInterval(() => { if (cur >= STEPS.length - 1) return stop(); go(cur + 1); }, 2600);
+  }
+
+  document.getElementById('tL').onclick = () => setMode('l');
+  document.getElementById('tR').onclick = () => setMode('r');
+  document.getElementById('prev').onclick = () => { stop(); go(cur - 1); };
+  document.getElementById('next').onclick = () => { stop(); go(cur + 1); };
+  document.getElementById('play').onclick = play;
+  setMode('l');
+})();
+</script>
+</body>
+</html>
