@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17130d">
+<title>Kroon op Kroon</title>
+<meta name="description" content="Kruis keizerskronen, van 1979 tot nu. Breed crown imperials, from 1979 to today.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IM+Fell+DW+Pica:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17130d;--panel:#211b13;--raise:#2d251a;--line:#4a3e2b;--ink:#f3e8d0;--dim:#bfae8e;--fire:#f4691f;--sun:#f3c535;--leaf:#8fb356;--disp:'IM Fell DW Pica',Georgia,serif;--body:'Alegreya Sans','Trebuchet MS',sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 18px/1.45 var(--body);overscroll-behavior:none;font-variant-numeric:lining-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:1200px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px 16px}
+header .yr{font:400 30px/1 var(--disp);color:var(--sun);min-width:72px}
+header .gen{flex:1;color:var(--dim);font-size:16px;line-height:1.15}
+.hb{min-width:46px;min-height:44px;border:1px solid var(--line);background:none;border-radius:6px;padding:0 11px;font-weight:700}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;height:0;flex:none;background:radial-gradient(90% 75% at 38% 38%,#4b3a22 0,#2a2014 45%,#17130d 100%);overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.s-field #stage{height:34%}.s-plant #stage{height:52%}
+#content{flex:1;overflow-y:auto;padding:14px 16px 28px;-webkit-overflow-scrolling:touch}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:29px}h3{font-size:22px;margin:24px 0 8px}
+p{margin:8px 0;max-width:64ch}.dim{color:var(--dim)}em.sp{font-style:italic}
+nav{display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:58px;border:0;background:none;color:var(--dim);font-size:15px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--sun)}
+nav b{position:absolute;top:5px;left:calc(50% + 9px);background:var(--fire);color:#1d0d02;border-radius:9px;font-size:13px;line-height:18px;min-width:18px;padding:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:12px 0}
+.card{position:relative;border:1px solid var(--line);background:radial-gradient(circle at 40% 35%,#43341f,#1f1810 75%);border-radius:6px;padding:0;text-align:left;overflow:hidden;display:block;width:100%}
+.card img,.card .ph{display:block;width:100%;aspect-ratio:5/6;object-fit:cover}
+.card .nm{display:block;padding:5px 8px 7px;background:#1b160e;font-size:16px;line-height:1.15;min-height:46px;font-weight:500;overflow-wrap:anywhere}
+.card .nm small{display:block;color:var(--dim);font-size:14px;font-weight:400}
+.card.kept{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
+.card .tag{position:absolute;top:5px;left:5px;background:#17130dd9;border-radius:4px;padding:0 6px;font-size:14px;line-height:21px}
+.seed{position:relative}.keep{position:absolute;top:0;right:0;width:48px;height:48px;border:0;background:none;display:grid;place-items:center}
+.keep i{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);background:#17130db0;display:grid;place-items:center;font:700 17px/1 var(--body)}
+.kept .keep i,.keep[aria-pressed=true] i{background:var(--sun);border-color:var(--sun);color:#241a02}
+.btn{min-height:52px;border-radius:6px;border:1px solid var(--line);background:var(--raise);padding:8px 16px;font-weight:700;font-size:18px;line-height:1.15}
+.btn.go{background:var(--fire);border-color:var(--fire);color:#1d0d02;width:100%}.btn:disabled{opacity:.42;cursor:default}
+.row{display:flex;gap:10px;margin:12px 0}.row>*{flex:1}
+.seg{display:flex;border-bottom:1px solid var(--line);margin:12px -16px 12px;padding:0 16px;gap:22px}
+.seg button{border:0;background:none;padding:0;min-height:46px;color:var(--dim);font-weight:700;border-bottom:3px solid transparent}
+.seg [aria-selected=true]{color:var(--ink);border-color:var(--fire)}
+.views{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}.views button,.back{min-height:42px;border:1px solid #6b5a3c;background:#17130dc9;border-radius:6px;padding:0 12px;font-size:16px;font-weight:500}
+.views [aria-pressed=true]{border-color:var(--sun);color:var(--sun)}.back{position:absolute;left:10px;top:4px;z-index:2}
+.tr{display:grid;grid-template-columns:minmax(118px,.9fr) 1.1fr;gap:3px 12px;padding:7px 0;border-bottom:1px solid #33291b;align-items:center}
+.tr .v{text-align:right;font-weight:700}.bar{grid-column:1/-1;height:12px;position:relative}
+.bar:before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--line)}
+.bar i{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--sun)}
+.bar u{position:absolute;top:-3px;margin-left:-6px;width:12px;text-align:center;font:700 14px/18px var(--body);color:var(--ink);text-decoration:none;text-shadow:0 0 3px #17130d,0 0 3px #17130d,0 0 3px #17130d}
+.dist{display:flex;height:26px;border-radius:4px;overflow:hidden;margin:4px 0 5px;gap:1px;background:var(--bg)}.dist i{min-width:2px}
+.leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:16px;color:var(--dim)}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.slots{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;margin:12px 0}.slots .x{text-align:center;font:400 34px/1 var(--disp);color:var(--dim)}
+.slot{min-height:190px}.slot .ph{display:grid;place-items:center;color:var(--dim);text-align:center;padding:10px;font-size:17px}
+.note{border-left:3px solid var(--sun);padding:3px 0 3px 12px;margin:12px 0}.note.bad{border-color:var(--fire)}
+table.pun{border-collapse:collapse;margin:6px 0 10px}table.pun th,table.pun td{width:58px;height:42px;text-align:center;border:1px solid var(--line);font-weight:700}table.pun th{color:var(--dim)}
+.plan{display:flex;align-items:center;gap:8px;border-bottom:1px solid #33291b;padding:4px 0}.plan span{flex:1;line-height:1.2}
+.goal{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #33291b}.goal>i{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700}
+.goal.done>i{background:var(--leaf);border-color:var(--leaf);color:#12200a}.goal b{display:block;line-height:1.2}
+.ped{display:grid;gap:8px;margin:8px 0 18px}.ped .card .nm{font-size:15px;padding:4px 6px;min-height:42px}.ped .un{border:1px dashed var(--line);border-radius:6px;min-height:80px;display:grid;place-items:center;color:var(--dim);font-size:15px}
+svg.chr{width:100%;height:auto;display:block;margin:6px 0}
+#intro{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;padding:calc(26px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(#17130dcc 0,#17130d55 30%,#17130d00 48%,#17130d88 68%,#17130df2 88%)}
+#intro h1{font-size:clamp(58px,18vw,104px);line-height:.84;letter-spacing:-.02em;margin:10px 0 14px}#intro .sub{font-size:20px;max-width:26ch;line-height:1.3}
+#intro .btn{width:100%;margin-top:10px;text-align:left}#intro .btn small{display:block;font-weight:400;font-size:16px;margin-top:2px}#intro .lang{align-self:flex-end}
+.intro #stage{position:absolute;inset:0;height:100%;z-index:10}
+#grow{position:absolute;inset:0;z-index:21;border:0;background:none;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:16vh}
+#grow span{font:400 clamp(96px,30vw,190px)/.9 var(--disp);color:var(--ink);text-shadow:0 2px 30px #17130d}#grow small{margin-top:26px;font-size:19px;text-shadow:0 1px 8px #000}
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:20px;width:min(94vw,520px);max-height:88dvh;overflow:auto}dialog::backdrop{background:#0c0905cc}
+dialog input[type=text]{width:100%;min-height:50px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 12px;font-size:20px}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#231a0c;padding:11px 16px;border-radius:6px;font-weight:700;line-height:1.25;opacity:0;pointer-events:none;transition:.25s;z-index:60;width:max-content;max-width:90vw}#toast.on{opacity:1;transform:translate(-50%,0)}
+a{color:var(--sun)}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(min-width:900px){#main.s-field,#main.s-plant{flex-direction:row}.s-field #stage,.s-plant #stage{height:auto;flex:1.1}#content{padding:20px 26px 40px}.s-none #content{max-width:760px;margin:0 auto;width:100%}.slot{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="app" class="intro">
+ <header><div class="yr" id="yr"></div><div class="gen" id="gen"></div><button class="hb" id="lang"></button><button class="hb" id="info" aria-label="Info">?</button></header>
+ <div id="main" class="s-field"><div id="stage"><canvas id="gl"></canvas><div id="overlay"></div></div><div id="content" tabindex="-1"></div></div>
+ <nav id="nav"></nav>
+ <div id="intro">Laden… Loading…</div><button id="grow" hidden><span></span><small></small></button>
+</div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<noscript>Deze pagina heeft JavaScript nodig. This page needs JavaScript.</noscript>
+<script type="module">
+import * as THREE from 'three';
+/* ===================== GENETICS (no DOM; testable in Node) ===================== */
+/* A genome is a list of haplotypes. A haplotype is a 120-char string: 12 chromosomes x 10 bins.
+   Each char says which FOUNDER haplotype that bin descends from, so ancestry, linkage and
+   inbreeding (identity by descent) all follow exactly from one representation. */
+const NCHR=12, NBIN=10, NPOS=NCHR*NBIN, OFFSET=48;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+
+/* quantitative traits: [min, max, spread of allele effects inside one founder] */
+const QT={
+  height:[12,110,34], leaf:[5,23,5], stem:[0,4,1.6], bracts:[2,42,11], bract:[0,4,1.8],
+  len:[28,80,14], wid:[24,95,20], bulb:[6,24,4], hue:[0,1,.34], green:[0,1,.22], pale:[0,1,.2],
+  days:[148,192,9], nfl:[1,16,4], nod:[0,1,.25], res:[0,1,.35], vig:[0,1,.3]
+};
+const QK=Object.keys(QT), NLOC=5;
+/* Founder order is part of the save/share format: only ever append. ploidy 2 unless noted.
+   o = origin code per haplotype: I imperialis, K var. kashmirensis, C chitralensis, R raddeana, E eduardii, X undisclosed */
+const F=[
+ {id:'lutea',n:"Lutea",y0:1665,o:'I',set:'old',v:[72,15,3.4,32,1.6,50,50,18,.4,0,0,184,6,1,.15,.35],Y:'yy',A:'aa',S:[1,1]},
+ {id:'aurora',n:"Aurora",o:'I',set:'old',v:[70,13,4,24,2,55,60,18,.42,0,0,184,5,1,.15,.35],Y:'YY',A:'AA',S:[1,1]},
+ {id:'premier',n:"Premier",o:'I',set:'old',v:[72,14,4,29,1,60,80,18,.33,0,0,185,5,1,.12,.35],Y:'YY',A:'AA',S:[1,1]},
+ {id:'rex',n:"William Rex",y0:1746,o:'I',set:'old',v:[62,11.5,4,24,2,45,50,18,.62,0,0,183,5,1,.15,.3],Y:'YY',A:'AA',S:[1,1]},
+ {id:'briljant',n:"Orange Briljant",o:'I',set:'old',v:[82,15.5,4,35.5,1,60,70,18,.12,0,0,184,6,1,.12,.35],Y:'YY',A:'AA',S:[1,1]},
+ {id:'maxima',n:"Rubra Maxima",y0:1665,o:'I',set:'old',p:4,v:[92,18,4,35,2.5,70,70,22,.62,0,0,186,7,1,.15,.45],Y:'YYYY',A:'AAAA',S:[1,1,1,1]},
+ {id:'chit',n:"F. chitralensis",sp:1,o:'C',set:'wild',v:[20,7.5,2,3.5,1.2,45,30,7,.08,.05,.3,153,3,1,.7,.6],Y:'yy',A:'AA',S:[.35,.35]},
+ {id:'radd',n:"F. raddeana",sp:1,o:'R',set:'wild',v:[40,16.5,2.3,12,1,35,60,12,.12,.75,.8,161,11,.9,.85,.85],Y:'yy',A:'AA',S:[0,0]},
+ {id:'edu',n:"F. eduardii var. eduardii",sp:1,o:'E',set:'wild',v:[60,17,3,13,.2,45,70,16,1,0,0,184,6,.2,.75,.8],Y:'YY',A:'AA',S:[0,0]},
+ {id:'inod',n:"F. eduardii var. inodora",sp:1,o:'E',set:'wild',v:[55,12,1.2,26,0,50,70,16,.06,0,0,184,6,.75,.75,.8],Y:'Yy',A:'AA',S:[0,0]},
+ {id:'kash',n:"F. imperialis var. kashmirensis",sp:1,o:'K',set:'wild',v:[78,18.5,3,11.5,1.5,60,65,14,.36,0,0,163,6,1,.55,.8],Y:'YY',A:'AA',S:[0,0]},
+ {id:'garland',n:"Garland Star",y0:2005,o:'I',set:'reg',v:[80,18.5,4,31.5,2,55,65,18,.38,0,0,184,9,1,.4,.85],Y:'YY',A:'AA',S:[1,1]},
+ {id:'obeauty',n:"Orange Beauty",y0:2011,o:'I',set:'reg',v:[82,15.5,3.6,15.5,2,60,70,16,.48,0,0,163,8,1,.5,.8],Y:'YY',A:'AA',S:[1,0]},
+ {id:'sunset',n:"Sunset",y0:2014,o:'I',set:'reg',v:[62,15,3,19,4,65,58,14,.24,0,0,182,8,1,.5,.75],Y:'YY',A:'AA',S:[1,0]},
+ {id:'passion',n:"Early Passion",y0:2015,o:'X',set:'reg',v:[72,16.5,4,15,4,45,45,14,.6,.12,.2,163,7,1,.6,.8],Y:'yy',A:'AA',S:[0,0]},
+ {id:'fantasy',n:"Early Fantasy",y0:2016,o:'X',set:'reg',v:[72,16,4,13.5,3,45,70,14,.6,0,.75,163,8,1,.6,.8],Y:'YY',A:'AA',S:[0,0]},
+ {id:'dream',n:"Early Dream",y0:2016,o:'X',set:'reg',v:[82,16.5,4,19.5,1,55,70,14,.24,0,0,163,7,1,.6,.8],Y:'YY',A:'AA',S:[1,0]},
+ {id:'sensation',n:"Early Sensation",y0:2017,o:'X',set:'reg',v:[62,18,3,16.5,1.5,40,65,14,.05,.34,.2,163,8,.9,.65,.8],Y:'yy',A:'AA',S:[0,0]},
+ {id:'helena',n:"Helena",y0:2017,o:'RC',set:'reg',v:[52,11.5,4,11.5,2,45,45,12,.1,.4,.4,163,7,1,.75,.75],Y:'yy',A:'AA',S:[0,.35]},
+ {id:'rbeauty',n:"Red Beauty",y0:2020,o:'X',set:'reg',v:[72,17.5,4,20,1,55,55,16,.8,0,0,163,7,1,.6,.8],Y:'YY',A:'AA',S:[1,0]}
+];
+/* locus map: three single genes at fixed places, polygenes shuffled over the remaining bins */
+const GENE={Y:{c:0,b:2},A:{c:0,b:4},S:{c:4,b:6}};
+const gpos=g=>GENE[g].c*NBIN+GENE[g].b;
+const LOCI={};
+(()=>{const r=rng(1979),used=new Set(Object.keys(GENE).map(gpos)),free=[];
+ for(let i=0;i<NPOS;i++)if(!used.has(i))free.push(i);
+ for(let i=free.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
+ QK.forEach((k,i)=>LOCI[k]=free.slice(i*NLOC,i*NLOC+NLOC))})();
+/* allele effects of every founder haplotype; each haplotype averages exactly to the founder's value */
+const AL={};
+F.forEach((f,fi)=>{const r=rng(500+fi*77);for(let h=0;h<(f.p||2);h++){const a={};
+ QK.forEach((k,i)=>{const e=Array.from({length:NLOC},()=>(r()-.5)*2*QT[k][2]),m=e.reduce((x,y)=>x+y)/NLOC;a[k]=e.map(x=>f.v[i]+x-m)});
+ a.Y=f.Y[h];a.A=f.A[h];a.S=f.S[h];a.o=f.o[h]||f.o[0];AL[fi*4+h]=a}});
+const idAt=(hap,p)=>hap.charCodeAt(p)-OFFSET;
+const founderGenome=fi=>Array.from({length:F[fi].p||2},(_,h)=>String.fromCharCode(OFFSET+fi*4+h).repeat(NPOS));
+const SPEC={I:'I',K:'I',C:'C',R:'R',E:'E',X:'X'};
+
+function ancestry(g){const c={I:0,K:0,C:0,R:0,E:0,X:0};for(const h of g)for(let p=0;p<NPOS;p++)c[AL[idAt(h,p)].o]++;
+ const n=g.length*NPOS;for(const k in c)c[k]/=n;return c}
+/* F: share of the genome where both copies descend from the very same founder chromosome */
+function inbreeding(g){let s=0,n=0;for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){n++;let e=0;for(let p=0;p<NPOS;p++)if(g[i][p]===g[j][p])e++;s+=e/NPOS}return s/n}
+function speciesHet(g){if(g.length!==2)return 0;let e=0;for(let p=0;p<NPOS;p++)if(SPEC[AL[idAt(g[0],p)].o]!==SPEC[AL[idAt(g[1],p)].o])e++;return e/NPOS}
+
+function pheno(g){
+ const n=g.length,q={},hm={};
+ for(const k of QK){hm[k]=g.map(h=>LOCI[k].reduce((s,p,i)=>s+AL[idAt(h,p)][k][i],0)/NLOC);q[k]=hm[k].reduce((a,b)=>a+b)/n}
+ const e=hm.days;q.days=.68*Math.min(...e)+.32*(e.reduce((a,b)=>a+b)-Math.min(...e))/(n-1); // earliness partly dominant
+ const F_=inbreeding(g),geno=x=>g.map(h=>AL[idAt(h,gpos(x))][x]);
+ const Y=geno('Y'),A=geno('A'),S=geno('S');
+ q.F=F_;q.ploidy=n;q.Y=Y;q.A=A;q.S=S;
+ q.vig=clamp(q.vig*(1-.85*F_),0,1);
+ q.height*=1-.28*F_;q.nfl*=1-.35*F_;q.len*=1-.1*F_;q.wid*=1-.1*F_;
+ for(const k of QK)q[k]=clamp(q[k],QT[k][0],QT[k][1]);
+ if(A.every(a=>a==='a')){q.stem=0;q.bract=0}
+ q.nfl=Math.max(1,Math.round(q.nfl));q.bracts=Math.max(2,Math.round(q.bracts));
+ q.yellow=Y.every(a=>a==='y');
+ const s=S.reduce((a,b)=>a+b)/n*2;q.smellv=s;q.smell=s<.5?0:s<1.5?1:2;
+ q.early=q.days<=173;
+ q.cls=q.yellow?(q.green>.3?'greenyellow':'yellow'):q.pale>.5&&q.hue<.85?'salmon':q.hue<.2?'lightorange':q.hue<.4?'orange':q.hue<.66?'orangered':q.hue<.87?'red':'purple';
+ q.group=(q.early?'early':'late')+(q.yellow?'Yellow':'Orange');
+ return q}
+
+function recomb(a,b,r){let out='';for(let c=0;c<NCHR;c++){let s=r()<.5;for(let i=0;i<NBIN;i++){if(i&&r()<.11)s=!s;out+=(s?a:b)[c*NBIN+i]}}return out}
+function gamete(g,r){if(g.length===2)return[recomb(g[0],g[1],r)];
+ const i=[0,1,2,3];for(let k=3;k>0;k--){const j=Math.floor(r()*(k+1));[i[k],i[j]]=[i[j],i[k]]}
+ return[recomb(g[i[0]],g[i[1]],r),recomb(g[i[2]],g[i[3]],r)]}
+/* expected seed set 0..1 and the reason when it is poor */
+function compat(m,f){
+ if(m.length===3||f.length===3)return{s:0,why:'triploid'};
+ const a=ancestry(m),b=ancestry(f),imp=x=>x.I+x.K;
+ const ei=Math.max(a.E*imp(b),b.E*imp(a));
+ if(ei>.8)return{s:0,why:'eduimp'};
+ const fa=1-.6*speciesHet(m),fb=1-.6*speciesHet(f);
+ let s=fa*fb*(1-ei),why=null;
+ if(ei>.2)why='eduimp2';else if(fa*fb<.6)why='hybrid';
+ let d=0;for(const k of'CRE')d+=Math.abs(a[k]-b[k]);d=Math.min(1,(d+Math.abs(imp(a)-imp(b)))/2);
+ if(d>.5){s*=.75;why=why||'wide'}
+ if(m.length!==f.length){s*=.35;why='ploidy'}
+ return{s,why}}
+const child=(m,f,r)=>[...gamete(m,r),...gamete(f,r)];
+const SOWN=12;
+/* sow 12 seeds: some never germinate (compat), some die of Fusarium or lack of vigour */
+function sow(m,f,r){const c=compat(m,f),out={kids:[],noseed:0,fus:0,weak:0,why:c.why};
+ const rate=c.s===0?0:Math.min(.97,.25+.8*c.s);
+ for(let i=0;i<SOWN;i++){if(r()>rate){out.noseed++;continue}
+  const g=child(m,f,r),p=pheno(g);
+  if(r()<.4*Math.pow(1-p.res,1.6)){out.fus++;continue}
+  if(p.F>.1&&r()<p.F*.45){out.weak++;continue}
+  out.kids.push(g)}
+ return out}
+function matchScore(p,q){const cl=['greenyellow','yellow','lightorange','orange','salmon','orangered','red','purple'];
+ const d=Math.abs(cl.indexOf(p.cls)-cl.indexOf(q.cls)),f=(k,w,r)=>w*Math.max(0,1-Math.abs(p[k]-q[k])/r);
+ let s=p.yellow!==q.yellow?0:d===0?22:d===1?12:0;
+ if(p.group===q.group)s+=10;if(p.smell===q.smell)s+=10;
+ return Math.round(s+f('height',13,24)+f('len',6,18)+f('wid',6,30)+f('bracts',8,16)+f('stem',5,4)+f('nfl',10,4)+f('vig',10,.5))}
+/* share code: run-length encoded haplotypes */
+function encodeG(g){let s=String.fromCharCode(g.length);for(const h of g){for(let i=0;i<NPOS;){let j=i;while(j<NPOS&&h[j]===h[i])j++;s+=h[i]+String.fromCharCode(j-i);i=j}}
+ return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function validG(g){return Array.isArray(g)&&g.length>=2&&g.length<=4&&g.every(h=>typeof h==='string'&&h.length===NPOS&&[...h].every(c=>AL[c.charCodeAt(0)-OFFSET]))}
+function decodeG(t){try{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const n=s.charCodeAt(0),g=[];let i=1;
+ for(let k=0;k<n&&k<4;k++){let h='';while(h.length<NPOS&&i<s.length){h+=s[i].repeat(s.charCodeAt(i+1));i+=2}g.push(h)}
+ return validG(g)?g:null}catch(e){return null}}
+/* ===================== END GENETICS ===================== */
+/* ===================== 3D PLANT (units: 1 = 10 cm) ===================== */
+const uTime={value:0},uWind={value:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1},uLight={value:new THREE.Vector3(0,0,1)};
+const C=h=>new THREE.Color(h);
+const HUES=[[0,'#ffa01c'],[.2,'#fb7f16'],[.4,'#f25a12'],[.6,'#e03d14'],[.78,'#c4202a'],[.9,'#961c33'],[1,'#62173a']].map(([t,c])=>[t,C(c)]);
+function hueColor(h){for(let i=1;i<HUES.length;i++)if(h<=HUES[i][0]){const a=HUES[i-1],b=HUES[i];return a[1].clone().lerp(b[1],(h-a[0])/(b[0]-a[0]))}return HUES.at(-1)[1].clone()}
+function petalColors(p){
+ let tip=p.yellow?C('#fbd01c').lerp(C('#b9cb45'),clamp(p.green*1.15,0,1)):hueColor(p.hue);
+ if(!p.yellow){tip.lerp(C('#f08a72'),p.pale*.75);tip.lerp(C('#a8a040'),p.green*.3)}else tip.lerp(C('#f3e08a'),p.pale*.35);
+ const base=tip.clone().lerp(p.yellow?C('#8c6a4a'):C('#4a1626'),clamp(p.stem/4*(p.yellow?.25+.6*p.hue:.75),0,.85));
+ if(p.green>.1)base.lerp(C('#7d9440'),p.green*.6);
+ return{tip,base,inside:tip.clone().lerp(C('#fff0b0'),.18)}}
+
+function mkMaterial(){const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.58,metalness:0});
+ m.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.uniforms.uWind=uWind;s.uniforms.uLight=uLight;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aT;varying vec4 vT;uniform float uTime,uWind;')
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+   vT=aT;float ph=0.;
+   #ifdef USE_INSTANCING
+    ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.45;
+   #endif
+   float hh=transformed.y*transformed.y*.0022*uWind;
+   transformed.x+=hh*(sin(uTime*1.1+ph)+.5*sin(uTime*2.3+ph*1.7));
+   transformed.z+=hh*.6*sin(uTime*.9+ph+1.3);
+   if(aT.z>.5&&aT.z<1.5){transformed.x+=uWind*.018*aT.x*sin(uTime*2.6+position.z*3.+ph);}`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vT;uniform vec3 uLight;')
+  .replace('#include <color_fragment>',`#include <color_fragment>
+   float isPetal=step(.5,vT.z)*step(vT.z,1.5),isLeaf=step(1.5,vT.z);
+   float vv=vT.y*(3.2+vT.x*2.);float l=abs(fract(vv+.5)-.5)/max(fwidth(vv),.0001);
+   float line=1.-smoothstep(.3,1.5,l);float fadeV=1.-smoothstep(.12,.45,fwidth(vv));
+   diffuseColor.rgb*=1.-isPetal*line*fadeV*vT.w*(1.-.75*vT.x);
+   float lv=vT.y*4.;float ll=abs(fract(lv+.5)-.5);
+   diffuseColor.rgb*=1.-isLeaf*(.13*smoothstep(.3,.0,ll)-.0)*(1.-smoothstep(.2,.6,fwidth(lv)));`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   float back=max(dot(-normal,uLight),0.);
+   totalEmissiveRadiance+=diffuseColor.rgb*(.26*step(vT.z,-.5)+isPetal*(.10+.75*back)+isLeaf*.28*back);`);
+ };return m}
+const plantMat=mkMaterial();
+
+class Geo{constructor(){this.p=[];this.c=[];this.t=[];this.i=[]}
+ /* ribbon: fn(u,v)->Vector3; col(u,v)->Color */
+ sheet(nu,nv,fn,col,type,vein=0){const b=this.p.length/3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv*2-1,q=fn(u,v),k=col(u,v);this.p.push(q.x,q.y,q.z);this.c.push(k.r,k.g,k.b);this.t.push(u,v,type,vein)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=b+i*(nv+1)+j,d=a+nv+1;this.i.push(a,d,a+1,a+1,d,d+1)}}
+ tube(pts,rad,col,seg=8,type=0){const up=new THREE.Vector3(.13,.2,1).normalize(),n=pts.length-1,fr=pts.map((q,i)=>{const t=pts[Math.min(n,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize(),a=t.clone().cross(up).normalize();return[a,t.clone().cross(a)]});
+  this.sheet(n,seg,(u,v)=>{const i=Math.round(u*n),a=(v+1)*Math.PI,[x,y]=fr[i];return pts[i].clone().addScaledVector(x,Math.cos(a)*rad(u)).addScaledVector(y,Math.sin(a)*rad(u))},col,type)}
+ build(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(this.t,4));g.setIndex(this.i);g.computeVertexNormals();return g}}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+
+/* arching blade that starts at o, heads out along azimuth az, elevation el (from horizontal), drooping by droop */
+function blade(G,o,az,el,len,wid,droop,cBase,cTip,q,twist=0){
+ const N=q?9:4,pts=[];let x=0,y=0,a=el;for(let i=0;i<=N;i++){pts.push([x,y,a]);x+=Math.cos(a)*len/N;y+=Math.sin(a)*len/N;a-=droop/N*(1+i/N)}
+ const R=V(Math.cos(az),0,Math.sin(az)),S=V(-Math.sin(az),0,Math.cos(az));
+ G.sheet(N,q?4:2,(u,v)=>{const[px,py,an]=pts[Math.round(u*N)],w=wid*.5*Math.pow(Math.max(0,Math.sin(Math.PI*(.13+.87*u))),.8)*(1-.15*u),tw=twist*u,sx=v*w*Math.cos(tw),nx=v*w*Math.sin(tw)+w*.42*v*v;
+  return o.clone().addScaledVector(R,px-Math.sin(an)*nx).addScaledVector(S,sx).add(V(0,py+Math.cos(an)*nx,0))},(u)=>cBase.clone().lerp(cTip,u),2)}
+
+function flower(G,m,L,W,cols,q,vein,r){ // local frame: attachment at origin, opening along -Y
+ const R=W/2,T=q?14:6,Vn=q?8:4,ap=v=>v.applyMatrix4(m);
+ const rho=t=>R*(.66*Math.sin(Math.min(1,t/.42)*Math.PI/2)+.34*Math.pow(t,2.2)),yy=t=>-L*(t-.10*Math.sin(Math.PI*t));
+ for(let k=0;k<6;k++){const inner=k%2,az=k*Math.PI/3+(r()-.5)*.09,s=inner?.93:1.02,w=R*(inner?1.42:1.26),fl=(r()-.5)*.1;
+  const A=V(Math.cos(az),0,Math.sin(az)),B=V(-Math.sin(az),0,Math.cos(az));
+  G.sheet(T,Vn,(u,v)=>{const prof=Math.pow(Math.max(0,Math.sin(Math.PI*(.15+.85*Math.pow(u,1.38)))),.66)*(u<.2?.7+1.5*u:1),wd=w*.5*prof,
+    rr=rho(u)*s*(1+fl*u);const ang=v*wd/Math.max(rr,R*.28)*.82,cr=Math.max(rr,R*.28),off=rr-cr;
+    const wave=q?.02*L*Math.sin(u*9+k*2)*v*u:0;
+    return ap(A.clone().multiplyScalar(off+cr*Math.cos(ang)+wave).addScaledVector(B,cr*Math.sin(ang)).add(V(0,yy(u)*s,0)))},
+   u=>cols.base.clone().lerp(cols.tip,Math.pow(smooth(0,.55,u),.8)),1,vein);
+  if(q){ // nectary: the famous white tear
+   const c=A.clone().multiplyScalar(rho(.15)*.58).add(V(0,yy(.17),0)),nr=W*.055;const pale=C('#fbf7ea');
+   G.sheet(6,8,(u,v)=>ap(c.clone().add(V(Math.sin(u*Math.PI)*Math.cos(v*Math.PI)*nr,Math.cos(u*Math.PI)*nr*.8,Math.sin(u*Math.PI)*Math.sin(v*Math.PI)*nr))),()=>pale,-1)}}
+ const cream=C('#f4e3a6'),fil=C('#efe6c2'),S=q?6:3;
+ for(let k=0;k<S;k++){const az=k*Math.PI*2/S+.3,l=L*(.74+.09*r()),e=W*.055;const P=[0,.33,.66,1].map(t=>ap(V(Math.cos(az)*e*(.25+t),-l*t,Math.sin(az)*e*(.25+t))));
+  G.tube(P,()=>.013,()=>fil,q?5:3,-1);
+  const a=ap(V(Math.cos(az)*e*1.25,-l*.96,Math.sin(az)*e*1.25)),b=ap(V(Math.cos(az)*e*1.4,-l*1.17,Math.sin(az)*e*1.4));G.tube([a,a.clone().lerp(b,.3),a.clone().lerp(b,.75),b],u=>.030*Math.pow(Math.max(0,Math.sin(Math.PI*u)),.6)+.001,()=>cream,q?6:3,-1)}
+ G.tube([V(0,-.05*L,0),V(0,-.5*L,0),V(0,-.93*L,0),V(0,-1.03*L,0),V(0,-1.05*L,0)].map(ap),u=>u>.9?.002:u>.7?.036:.019,()=>fil,q?7:3,-1)}
+
+function plantGeometry(p,seed=1,q=true){
+ const G=new Geo(),r=rng(seed*7919+13),H=p.height/10,leafL=p.leaf/10,brL=clamp(leafL*.8,.5,1.6),top=H-brL*.86;
+ const purple=C('#3a1226'),green=C('#5f8a34'),leafC=C('#3f7a2b'),leafT=C('#6fa03c'),st=p.stem/4,ba=p.bract/4;
+ const lean=(r()-.5)*.05*H,sr=.04+.042*Math.sqrt(H/8),leafy=H<3?.62:.46;
+ const sp=t=>V(lean*t*t,top*t,lean*.6*t*t*Math.sin(seed));
+ const stemC=t=>green.clone().lerp(purple,st*smooth(leafy-.16,leafy+.14,t)*.95);
+ const K=q?14:5;G.tube(Array.from({length:K+1},(_,i)=>sp(i/K)),u=>sr*(1.15-.35*u),stemC,q?10:5);
+ // foliage: loose whorls on the lower stem
+ const nl=q?clamp(Math.round(H*6),8,52):clamp(Math.round(H*2.2),5,18);
+ for(let i=0;i<nl;i++){const t=(.015+(leafy-.015)*(i+.5)/nl),az=i*2.39996+r()*.4,s=1-.45*Math.pow(i/nl,1.6);
+  blade(G,sp(t),az,1.12-.3*r(),leafL*s*(.92+r()*.16),clamp(leafL*.24,.16,.42)*(s*.6+.4),1.0+.6*r(),leafC.clone().offsetHSL(0,0,(r()-.5)*.05),leafT,q)}
+ // flowers
+ const cols=petalColors(p),n=p.nfl,L=p.len/100*1,W=p.wid/100*1,o=sp(1);const L10=L*1,ring=clamp(n*W*.66/(2*Math.PI),W*.52,W*1.15),two=n>7;
+ for(let i=0;i<n;i++){const az=i/n*Math.PI*2+(r()-.5)*.18+seed,up=two&&i%2,rr=n===1?W*.4:ring*(up?.72:1.05),out=V(Math.cos(az),0,Math.sin(az));
+  const nod=clamp(p.nod+(r()-.5)*.1,0,1),tilt=lerp(1.5,.30,nod);
+  const rise=(up?.32:.12)+.1*r(),a0=o.clone().add(V(0,(up?.02:-.06),0)),e=a0.clone().addScaledVector(out,rr).add(V(0,rise-(up?0:.18)+(1-nod)*.05,0)),mid=a0.clone().addScaledVector(out,rr*.62).add(V(0,rise+.16,0));
+  const P=[];const PN=q?7:3;for(let k=0;k<=PN;k++){const t=k/PN;P.push(a0.clone().multiplyScalar((1-t)**2).addScaledVector(mid,2*t*(1-t)).addScaledVector(e,t*t))}
+  const pc=green.clone().lerp(purple,st);G.tube(P,()=>.034+.02*W,()=>pc,q?7:4);
+  const axis=V(0,-Math.cos(tilt),0).addScaledVector(out,Math.sin(tilt)).normalize();
+  const m=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,-1,0),axis)).setPosition(e);
+  flower(G,m,L10*(.96+.08*r()),W,cols,q,clamp(.10+.08*p.stem+(p.yellow?.12*p.hue:.1*p.hue),0,.6),r)}
+ // the crown of bracts
+ const nb=q?p.bracts:Math.min(p.bracts,12),bg=C('#4c8a30').lerp(purple,ba*.72),bt=C('#83ad45').lerp(C('#6b3a2c'),ba*.6);
+ for(let i=0;i<nb;i++){const f=nb<2?0:i/(nb-1),el=lerp(.62,1.5,Math.pow(f,.75)),az=i*2.39996+r()*.3;
+  blade(G,o.clone().add(V(0,f*.12,0)),az,el+(r()-.5)*.12,brL*(.86+.28*r())*(1-.12*f),clamp(brL*.135,.09,.19)*(q?1:1.7),.25+.75*r()*(1-f*.5),bg,bt,q,(r()-.5)*.7)}
+ const g=G.build();g.userData={H,crown:top,L:L10,W,ring};return g}
+/* ===================== END PLANT ===================== */
+/* ===================== TEXT ===================== */
+const TX={
+nl:{sub:'Kruis keizerskronen, generatie na generatie, van 1979 tot nu.',start:'Begin in 1979',startS:'Oude cultivars, later de wilde soorten. Met opdrachten.',cont:'Verder in',free:'Vrij kruisen',freeS:'Alles direct beschikbaar, ook Helena en Orange Beauty.',other:'English',otherL:'EN',
+ nursery:'Kwekerij',cross:'Kruisen',bed:'Zaaibed',reg:'Register',gen:'generatie',freeM:'vrij kruisen',
+ nurT:'Uw kwekerij',nurP:'Tik op een plant om die van dichtbij te bekijken en de genen te zien.',own:'Eigen zaailingen',old:'Oude cultivars',wild:'Wilde soorten',regs:'Bestaande rassen',noOwn:'Nog geen eigen zaailingen. Maak een kruising en bewaar de beste.',wildSoon:'De wilde verwanten komen rond 1988 beschikbaar.',
+ crT:'Een kruising maken',mom:'moeder',dad:'vader',pick:'Kies een',self:'Zelfbestuiving: beide ouders zijn dezelfde plant.',expect:'Wat u kunt verwachten',seedset:'Zaadzetting',s0:'geen',s1:'slecht',s2:'matig',s3:'goed',inbr:'Inteelt van de nakomelingen',colour:'Bloemkleur',smell:'Bolgeur',time:'Bloeitijd',height:'Hoogte',range:'meestal {a} tot {b} cm',poll:'Bestuif en zaai',full:'Drie kruisingen per keer is het maximum.',inGround:'In de grond',growB:'Laat vijf jaar groeien',genes:'Genen achter de kleur',punN:'Kleurgen: Y is oranjerood en dominant, y is geel en recessief. Alleen yy bloeit geel.',punMax:'Rubra Maxima heeft vier kopieën van elk gen, dus hier geldt geen eenvoudig kruisingsschema.',needTwo:'Kies twee planten om de verwachting te zien.',remove:'Weg',added:'Gezaaid. Laat ze groeien, of maak nog een kruising.',
+ why:{triploid:'Een triploïde plant (3 sets chromosomen) is steriel en kan geen ouder zijn.',eduimp:'F. eduardii × F. imperialis gaf in echte kruisingsproeven nooit zaad. Een omweg kan wel: kruis eerst F. eduardii met een andere soort of hybride.',eduimp2:'Veel F. eduardii tegenover veel F. imperialis: er komt weinig zaad.',hybrid:'Een van de ouders is een soorthybride met verminderde vruchtbaarheid.',wide:'Een brede kruising tussen soorten: minder zaad dan normaal.',ploidy:'Tetraploïd × diploïd: weinig zaad, en de nakomelingen zijn triploïd en steriel.'},
+ bedT:'Zaaibed',bedEmpty:'Het zaaibed is leeg. Maak eerst een kruising.',bedP:'Tik op het rondje om een zaailing te bewaren. De rest verdwijnt bij de volgende generatie.',ofS:'{k} van {n} zaden bloeien.',lN:'{n} niet gekiemd',lF:'{n} aan het zuur bezweken',lW:'{n} te zwak door inteelt',keptT:'Bewaard',unkept:'Niet meer bewaard',tap:'Tik om over te slaan',
+ regT:'Register',goals:'Opdrachten',regP:'Echte rassen, gebouwd op hun gemeten kenmerken. Kweek een plant die er minstens 83% op lijkt.',best:'Beste gelijkenis',noneY:'nog geen',achieved:'Opdracht gehaald',unlocked:'Lijkt op',
+ traits:'Kenmerken',genome:'Genoom',ped:'Stamboom',whole:'Hele plant',bloom:'Bloem',inside:'In de bel',back:'Terug',asMom:'Als moeder ♀',asDad:'Als vader ♂',keep:'Bewaren',unkeep:'Niet bewaren',rename:'Naam',share:'Delen',newName:'Geef deze plant een naam',ok:'Opslaan',cancel:'Annuleren',close:'Sluiten',shared:'Link gekopieerd',shareFail:'Kopieer deze link:',
+ T:{height:'Planthoogte',nfl:'Aantal bloemen',len:'Bloemlengte',wid:'Bloembreedte',days:'Bloei na planten',bracts:'Schutbladen',leaf:'Bladlengte',stem:'Stengelkleur',bract:'Kleur schutbladen',bulb:'Kleinste bolmaat',res:'Zuurresistentie',vig:'Groeikracht'},dys:'dagen',
+ anth:['groen','zwak paars','matig paars','sterk paars','zeer sterk paars'],lvl:['zeer laag','laag','matig','hoog','zeer hoog'],smells:['geurloos','zwak','sterk'],early:'vroeg',late:'laat',
+ cls:{yellow:'geel',greenyellow:'groengeel',lightorange:'lichtoranje',orange:'oranje',salmon:'zalmrood',orangered:'oranjerood',red:'rood',purple:'purperrood'},
+ grp:{earlyYellow:'Vroege Gele Groep',earlyOrange:'Vroege Oranjerode Groep',lateYellow:'Late Gele Groep',lateOrange:'Late Oranjerode Groep'},
+ anc:'Afstamming per soort',spn:{I:'F. imperialis',K:'var. kashmirensis',C:'F. chitralensis',R:'F. raddeana',E:'F. eduardii',X:'ouders niet bekend'},chrP:'Elk paar toont de twee kopieën van een chromosoom. De kleur laat zien van welke soort elk stukje komt. Tik op een paar voor de genen.',chr:'Chromosoom',noL:'Tik op een chromosoom.',F:'Inteeltcoëfficiënt',plo:'Chromosomen',plot:{2:'24 (diploïd)',3:'36 (triploïd, steriel)',4:'48 (tetraploïd)'},Ys:'bloemkleur, oranjerood (Y) of geel (y)',As:'paars pigment in de stengel (A) of niet (a)',Ss:'bolgeur',
+ founder:'Uitgangsplant',regF:'Bestaand ras',spF:'Wilde soort',unk:'onbekend',intro:'in cultuur sinds {y}',introR:'ingevoerd in {y}',estN:'Hoogte, bloemmaat, bladlengte, schutbladen, stengelkleur, bolmaat, geur en bloeitijd volgen de metingen uit 2015 en 2016. Aantal bloemen, resistentie en groeikracht zijn geschat.',helN:'Een hybride van F. raddeana en F. chitralensis.',obN:'Een van de ouders is geurloos, vandaar de zwakke geur.',xN:'De ouders van dit ras zijn niet gepubliceerd. Daarom is het genoom hier grijs.',rmN:'De enige tetraploïde cultivar in de studie.',eduN:'Geurloos. Kruist niet direct met F. imperialis.',looks:'Lijkt het meest op',sharedP:'Iemand stuurt u deze plant',addN:'Zet in mijn kwekerij',
+ arrT:'De wilde verwanten zijn er',arrP:'Rond 1988 kwamen er verwante botanische soorten beschikbaar. Ze brengen eigenschappen mee die de oude keizerskroon mist: weerstand tegen zuur, geurloosheid en groeikracht. Ze zijn vaak kleiner, dus er is werk aan de winkel.',arrB:'Naar de kwekerij',
+ infoT:'Over dit model',infoH:`<h3>Gemeten of gepubliceerd</h3><p>De maten van de soorten en rassen komen uit een studie van de sectie <em>Petilium</em> in <a href="https://www.srgc.org.uk/logs/logdir/2019Dec261577394152IRG_120.pdf" target="_blank" rel="noopener">International Rock Gardener 120 (2019)</a>. Daaruit komen ook deze regels:</p><ul><li>Gele bloemkleur berust op één recessief gen.</li><li>F. eduardii × F. imperialis gaf nooit zaad.</li><li>Rubra Maxima is tetraploïd (2n = 48), de rest diploïd (2n = 24).</li><li>De indeling in vier groepen, op bloeitijd en kleur.</li></ul><h3>Aannames in dit spel</h3><ul><li>De bolgeur telt op: twee geurkopieën ruiken sterk, één zwak, geen is geurloos.</li><li>Vroege bloei is deels dominant.</li><li>Hoogte, bloemmaat en andere maten berusten elk op vijf genen op willekeurige plaatsen.</li><li>Paars stengelpigment is één gen, gekoppeld aan het kleurgen.</li><li>Vijf jaar van zaad tot bloei, twaalf zaden per kruising, en de kans op uitval door zuur.</li><li>De precieze tinten, het aantal bloemen, de resistentie en de groeikracht van de uitgangsplanten.</li></ul><p>Klopt er iets niet met uw ervaring? Dan horen we dat graag, het model is aan te passen.</p>`,
+ data:'Uw gegevens',dataP:'Alles staat alleen in deze browser. Bewaar af en toe een reservekopie.',exp:'Reservekopie bewaren',imp:'Kopie terugzetten',home:'Naar het beginscherm',reset:'Opnieuw beginnen',resetQ:'Opnieuw beginnen? Al uw zaailingen in deze spelvorm verdwijnen.',resetY:'Ja, wis alles',badFile:'Dit bestand is geen geldige reservekopie.',restored:'Kopie teruggezet',noGL:'3D werkt niet in deze browser. Kruisen kan wel.',noSave:'Opslaan lukt niet in deze browser. Uw planten verdwijnen als u de pagina sluit.',
+ G:[['Geel uit oranje','Bewaar een gele zaailing met een oranje ouder.'],['Zonder stank','Kweek een geurloze plant van minstens 60 cm.'],['Vroeg in het voorjaar','Kweek een vroege, oranje tot rode plant van minstens 70 cm.'],['Het zuur de baas','Kweek een plant van minstens 60 cm met hoge zuurresistentie.'],['De kleine gele route','Kruis F. raddeana met F. chitralensis, zoals bij Helena.'],['Vroeg purper','Kweek een vroegbloeier met rode of purperrode bloemen.'],['Alle vier de soorten','Kweek een complexe hybride met bloed van alle vier de soorten.'],['De ideale snijbloem','Vroeg, geurloos, minstens 70 cm, vijf bloemen of meer en hoge zuurresistentie.']]},
+en:{sub:'Breed crown imperials, generation by generation, from 1979 to today.',start:'Begin in 1979',startS:'Old cultivars first, wild species later. With goals.',cont:'Continue in',free:'Free breeding',freeS:'Everything available at once, including Helena and Orange Beauty.',other:'Nederlands',otherL:'NL',
+ nursery:'Nursery',cross:'Cross',bed:'Seed bed',reg:'Register',gen:'generation',freeM:'free breeding',
+ nurT:'Your nursery',nurP:'Tap a plant to see it up close and read its genes.',own:'Your seedlings',old:'Old cultivars',wild:'Wild species',regs:'Existing varieties',noOwn:'No seedlings of your own yet. Make a cross and keep the best.',wildSoon:'The wild relatives become available around 1988.',
+ crT:'Make a cross',mom:'mother',dad:'father',pick:'Choose a',self:'Selfing: both parents are the same plant.',expect:'What to expect',seedset:'Seed set',s0:'none',s1:'poor',s2:'fair',s3:'good',inbr:'Inbreeding of the offspring',colour:'Flower colour',smell:'Bulb smell',time:'Flowering time',height:'Height',range:'mostly {a} to {b} cm',poll:'Pollinate and sow',full:'Three crosses at a time is the maximum.',inGround:'In the ground',growB:'Let five years pass',genes:'The genes behind the colour',punN:'Colour gene: Y is orange-red and dominant, y is yellow and recessive. Only yy flowers yellow.',punMax:'Rubra Maxima carries four copies of every gene, so a simple Punnett square does not apply.',needTwo:'Choose two plants to see the forecast.',remove:'Remove',added:'Sown. Let them grow, or make another cross.',
+ why:{triploid:'A triploid plant (3 sets of chromosomes) is sterile and cannot be a parent.',eduimp:'F. eduardii × F. imperialis never set seed in real crossing experiments. There is a detour: first cross F. eduardii with another species or hybrid.',eduimp2:'A lot of F. eduardii against a lot of F. imperialis: few seeds will form.',hybrid:'One of the parents is a species hybrid with reduced fertility.',wide:'A wide cross between species: less seed than usual.',ploidy:'Tetraploid × diploid: few seeds, and the offspring are triploid and sterile.'},
+ bedT:'Seed bed',bedEmpty:'The seed bed is empty. Make a cross first.',bedP:'Tap the circle to keep a seedling. The rest are cleared for the next generation.',ofS:'{k} of {n} seeds are flowering.',lN:'{n} did not germinate',lF:'{n} lost to Fusarium',lW:'{n} too weak from inbreeding',keptT:'Kept',unkept:'No longer kept',tap:'Tap to skip',
+ regT:'Register',goals:'Goals',regP:'Real varieties, built from their measured traits. Breed a plant that matches one by at least 83%.',best:'Best match',noneY:'none yet',achieved:'Goal reached',unlocked:'Resembles',
+ traits:'Traits',genome:'Genome',ped:'Pedigree',whole:'Whole plant',bloom:'Flower',inside:'Inside the bell',back:'Back',asMom:'As mother ♀',asDad:'As father ♂',keep:'Keep',unkeep:"Don't keep",rename:'Name',share:'Share',newName:'Give this plant a name',ok:'Save',cancel:'Cancel',close:'Close',shared:'Link copied',shareFail:'Copy this link:',
+ T:{height:'Plant height',nfl:'Number of flowers',len:'Flower length',wid:'Flower width',days:'Flowers after planting',bracts:'Bracts',leaf:'Leaf length',stem:'Stem colour',bract:'Bract colour',bulb:'Smallest bulb size',res:'Fusarium resistance',vig:'Vigour'},dys:'days',
+ anth:['green','weak purple','medium purple','strong purple','very strong purple'],lvl:['very low','low','moderate','high','very high'],smells:['odourless','weak','strong'],early:'early',late:'late',
+ cls:{yellow:'yellow',greenyellow:'green-yellow',lightorange:'light orange',orange:'orange',salmon:'salmon',orangered:'orange-red',red:'red',purple:'purple-red'},
+ grp:{earlyYellow:'Early Yellow Group',earlyOrange:'Early Orange-Red Group',lateYellow:'Late Yellow Group',lateOrange:'Late Orange-Red Group'},
+ anc:'Ancestry by species',spn:{I:'F. imperialis',K:'var. kashmirensis',C:'F. chitralensis',R:'F. raddeana',E:'F. eduardii',X:'parents not known'},chrP:'Each pair shows the two copies of one chromosome. Colour shows which species each piece came from. Tap a pair to see its genes.',chr:'Chromosome',noL:'Tap a chromosome.',F:'Inbreeding coefficient',plo:'Chromosomes',plot:{2:'24 (diploid)',3:'36 (triploid, sterile)',4:'48 (tetraploid)'},Ys:'flower colour, orange-red (Y) or yellow (y)',As:'purple pigment in the stem (A) or none (a)',Ss:'bulb smell',
+ founder:'Founder plant',regF:'Existing variety',spF:'Wild species',unk:'unknown',intro:'in cultivation since {y}',introR:'introduced in {y}',estN:'Height, flower size, leaf length, bracts, stem colour, bulb size, smell and flowering time follow measurements from 2015 and 2016. Flower number, resistance and vigour are estimates.',helN:'A hybrid of F. raddeana and F. chitralensis.',obN:'One of its parents is odourless, which explains the weak smell.',xN:'The parents of this variety are not published, so its genome is shown in grey.',rmN:'The only tetraploid cultivar in the study.',eduN:'Odourless. Does not cross directly with F. imperialis.',looks:'Most like',sharedP:'Someone sent you this plant',addN:'Add to my nursery',
+ arrT:'The wild relatives have arrived',arrP:'Around 1988, related botanical species became available. They bring what the old crown imperial lacks: Fusarium resistance, no smell, and vigour. They are often smaller, so there is work to do.',arrB:'To the nursery',
+ infoT:'About this model',infoH:`<h3>Measured or published</h3><p>The measurements of the species and varieties come from a study of section <em>Petilium</em> in <a href="https://www.srgc.org.uk/logs/logdir/2019Dec261577394152IRG_120.pdf" target="_blank" rel="noopener">International Rock Gardener 120 (2019)</a>. So do these rules:</p><ul><li>Yellow flower colour rests on one recessive gene.</li><li>F. eduardii × F. imperialis never set seed.</li><li>Rubra Maxima is tetraploid (2n = 48), the rest diploid (2n = 24).</li><li>The four groups, by flowering time and colour.</li></ul><h3>Assumptions in this game</h3><ul><li>Bulb smell adds up: two smell copies are strong, one is weak, none is odourless.</li><li>Early flowering is partly dominant.</li><li>Height, flower size and other measurements each rest on five genes in random positions.</li><li>Purple stem pigment is one gene, linked to the colour gene.</li><li>Five years from seed to flower, twelve seeds per cross, and the odds of losing plants to Fusarium.</li><li>The exact shades, flower numbers, resistance and vigour of the founder plants.</li></ul><p>Does something not match your experience? We would love to hear it, the model can be changed.</p>`,
+ data:'Your data',dataP:'Everything is stored only in this browser. Save a backup now and then.',exp:'Save a backup',imp:'Restore a backup',home:'To the start screen',reset:'Start over',resetQ:'Start over? All your seedlings in this mode will be lost.',resetY:'Yes, erase everything',badFile:'This file is not a valid backup.',restored:'Backup restored',noGL:'3D does not work in this browser. You can still breed.',noSave:'This browser cannot save. Your plants will be lost when you close the page.',
+ G:[['Yellow from orange','Keep a yellow seedling that has an orange parent.'],['No more stench','Breed an odourless plant of at least 60 cm.'],['Early in spring','Breed an early, orange to red plant of at least 70 cm.'],['Beating Fusarium','Breed a plant of at least 60 cm with high Fusarium resistance.'],['The small yellow route','Cross F. raddeana with F. chitralensis, as in Helena.'],['Early purple','Breed an early plant with red or purple-red flowers.'],['All four species','Breed a complex hybrid with all four species in its blood.'],['The ideal cut flower','Early, odourless, at least 70 cm, five flowers or more, and high Fusarium resistance.']]}};
+/* ===================== END TEXT ===================== */
+/* ===================== STATE ===================== */
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PREF='kroonopkroon-pref',KEY=m=>'kroonopkroon-v1-'+m;let saveOK=true;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(saveOK){saveOK=false;toast(t('noSave'))}}};
+let pref={lang:'nl',mode:'story',...load(PREF)};if(!TX[pref.lang])pref.lang='nl';
+const t=(k,o)=>{let s=TX[pref.lang][k];if(o)for(const i in o)s=s.replace('{'+i+'}',o[i]);return s};
+const T2=(k,i)=>TX[pref.lang][k][i];
+const fresh=m=>({v:1,mode:m,year:m==='story'?1979:new Date().getFullYear(),gen:0,plants:{},bed:[],plan:[],goals:[],reg:{},nid:1,m:null,f:null,arrived:m!=='story'});
+function validState(s){try{return s&&s.v===1&&(s.mode==='story'||s.mode==='free')&&Number.isFinite(s.year)&&Number.isFinite(s.gen)&&Number.isInteger(s.nid)&&Array.isArray(s.bed)&&Array.isArray(s.plan)&&Array.isArray(s.goals)&&s.reg&&typeof s.reg==='object'&&s.plants&&Object.entries(s.plants).every(([k,p])=>/^p\d+$/.test(k)&&p.id===k&&validG(p.g)&&typeof p.name==='string')
+  &&s.bed.every(b=>known(s,b.m)&&known(s,b.f)&&Array.isArray(b.kids)&&b.kids.every(k=>s.plants[k]))&&s.plan.every(c=>known(s,c.m)&&known(s,c.f))&&(!s.m||known(s,s.m))&&(!s.f||known(s,s.f))}catch(e){return false}}
+const known=(s,id)=>!!(s.plants[id]||F.some(f=>'f_'+f.id===id));
+let S=null;const save=()=>store(KEY(S.mode),S);
+const founders={};F.forEach((f,i)=>founders['f_'+f.id]={id:'f_'+f.id,fi:i,name:f.n,g:founderGenome(i),f});
+const P=id=>founders[id]||S.plants[id];
+const pc=new Map();const ph=p=>{let v=pc.get(p.g);if(!v){v=pheno(p.g);pc.set(p.g,v)}return v};
+const seedOf=p=>p.fi!==undefined?p.fi+3:(parseInt(p.id.slice(1))||1)+40;
+const avail=()=>F.filter(f=>f.set==='old'||(f.set==='wild'&&S.arrived)||(f.set==='reg'&&S.mode==='free')).map(f=>founders['f_'+f.id]);
+const mine=()=>Object.values(S.plants).filter(p=>p.kept).sort((a,b)=>parseInt(b.id.slice(1))-parseInt(a.id.slice(1)));
+const nm=p=>/^F\. /.test(p.name)&&p.f?.sp?`<em class="sp">${esc(p.name)}</em>`:esc(p.name);
+const SPC={I:'#ee6a22',K:'#f6a96b',C:'#f4cf35',R:'#93bb4f',E:'#9b4173',X:'#8d8577'};
+const CLC={yellow:'#f3cb2b',greenyellow:'#c4cf52',lightorange:'#fb9a2c',orange:'#f3701f',salmon:'#ee8b74',orangered:'#e0431a',red:'#bf2130',purple:'#74254a'};
+const goalTest=[(p,q)=>q.yellow&&[p.m,p.fa].some(i=>P(i)&&!ph(P(i)).yellow),(p,q)=>q.smell===0&&q.height>=60,(p,q)=>q.early&&!q.yellow&&q.height>=70,(p,q)=>q.res>=.6&&q.height>=60,
+ (p)=>[p.m,p.fa].sort().join()==='f_chit,f_radd',(p,q)=>q.early&&(q.cls==='red'||q.cls==='purple'),(p)=>{const a=ancestry(p.g);return a.I+a.K>.03&&a.C>.03&&a.R>.03&&a.E>.03},(p,q)=>q.early&&q.smell===0&&q.height>=70&&q.nfl>=5&&q.res>=.6];
+const MATCH=83;
+const regList=F.filter(f=>f.set==='reg').map(f=>founders['f_'+f.id]);
+function bestMatch(p){let b=null;for(const r of regList){const s=matchScore(ph(p),ph(r));if(!b||s>b.s)b={r,s}}return b}
+function award(p){const msgs=[];goalTest.forEach((f,i)=>{if(!S.goals.includes(i)&&f(p,ph(p))){S.goals.push(i);msgs.push(t('achieved')+': '+TX[pref.lang].G[i][0])}});
+ for(const r of regList){const s=matchScore(ph(p),ph(r)),o=S.reg[r.f.id]?.s||0;if(s>o){S.reg[r.f.id]={s,p:p.id};if(o<MATCH&&s>=MATCH)msgs.push(`${t('unlocked')} ${r.name} (${s}%)`)}}
+ return msgs}
+/* drop unkept plants that no kept plant, bed or plan refers to */
+function prune(){const need=new Set(),visit=id=>{const p=S.plants[id];if(!p||need.has(id))return;need.add(id);visit(p.m);visit(p.fa)};
+ mine().forEach(p=>visit(p.id));S.bed.forEach(b=>{visit(b.m);visit(b.f);b.kids.forEach(visit)});S.plan.forEach(c=>{visit(c.m);visit(c.f)});visit(S.m);visit(S.f);Object.values(S.reg).forEach(r=>visit(r.p));
+ for(const id in S.plants)if(!need.has(id))delete S.plants[id]}
+
+/* ===================== 3D STAGE ===================== */
+let R=null,thumbR=null;const stage=$('#stage'),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,400);
+const sun=new THREE.DirectionalLight('#fff0d8',2.6),rim=new THREE.DirectionalLight('#9cc4ff',.8),hemi=new THREE.HemisphereLight('#cfe0ff','#4a3a20',1);
+const fieldG=new THREE.Group(),heroG=new THREE.Group();scene.add(sun,sun.target,rim,hemi,fieldG,heroG);
+try{R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,alpha:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2))}catch(e){console.warn('no webgl',e)}
+let mode3='field',grow=1,view={yaw:.4,pitch:.05,dist:20,ty:5},goal={...view},idle=0,heroInfo=null,heroKey='',fieldKey='',zoom=1;
+function sky(){const w=512,h=256,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),r=rng(8),N=64,g=Array.from({length:N*N},()=>r());
+ const n=(u,v)=>{const a=Math.floor(u),b=Math.floor(v),f=smooth(0,1,u-a),k=smooth(0,1,v-b),q=(i,j)=>g[((j%N+N)%N)*N+((i%N+N)%N)];return lerp(lerp(q(a,b),q(a+1,b),f),lerp(q(a,b+1),q(a+1,b+1),f),k)};
+ const fb=(u,v)=>{let s=0,a=.5;for(let i=0;i<5;i++){s+=a*n(u,v);u=u*2+3;v=v*2+7;a*=.5}return s};
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const e=1-j/h,y=1/(e+.16),u=i/w*8,cl=smooth(.42,.66,fb(u*.8*(1+.12*y),y*1.5+2)),li=smooth(.35,.7,fb(u*.8*(1+.12*y)-.25,y*1.5+2.25));
+  const s=[lerp(232,64,e**.6),lerp(190,86,e**.6),lerp(132,104,e**.6)],k=[lerp(248,92,li),lerp(214,80,li),lerp(168,74,li)],o=(j*w+i)*4;for(let m=0;m<3;m++)im.data[o+m]=lerp(s[m],k[m],cl*.85)*(.62+.38*(1-e));im.data[o+3]=255}
+ x.putImageData(im,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=THREE.MirroredRepeatWrapping;tx.repeat.x=2;return tx}
+const instances=[];
+function initField(){const dome=new THREE.Mesh(new THREE.CylinderGeometry(150,150,95,40,1,true),new THREE.MeshBasicMaterial({map:sky(),side:THREE.BackSide,fog:false}));dome.position.y=44;fieldG.add(dome);
+ const gc=document.createElement('canvas');gc.width=gc.height=256;const x=gc.getContext('2d'),r=rng(4);x.fillStyle='#5b4a2e';x.fillRect(0,0,256,256);for(let i=0;i<2600;i++){x.strokeStyle=['#7d683f','#3f3320','#94804f','#4d5a2a'][Math.floor(r()*4)]+'99';x.beginPath();const a=r()*256,b=r()*256,g=r()*6.3;x.moveTo(a,b);x.lineTo(a+Math.cos(g)*9,b+Math.sin(g)*9);x.stroke()}
+ const tx=new THREE.CanvasTexture(gc);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(28,28);const gr=new THREE.Mesh(new THREE.CircleGeometry(150,40),new THREE.MeshLambertMaterial({map:tx}));gr.rotation.x=-Math.PI/2;fieldG.add(gr)}
+const FOG=new THREE.Fog('#a98a5c',30,135);
+/* six beds of plants; dense in front, thinning out toward the horizon */
+function setField(list){const key=list.map(p=>p.id+p.g.length).join();if(key===fieldKey||!R)return;fieldKey=key;while(instances.length){const m=instances.pop();fieldG.remove(m);m.geometry.dispose();m.dispose()}
+ if(!list.length)return;const spots=list.map(()=>[]),r=rng(21);
+ for(let row=0;row<17;row++){const n=row<4?11:row<9?17:24,z=6-row*(2.7+row*.23),w=(row<4?3.1:row<9?3.5:4.3);for(let i=0;i<n;i++){const bx=i-(n-1)/2;if(Math.abs(bx)<.6&&row<9)continue;const k=Math.abs(Math.floor((bx+30)/2)+row*(row%3===0?1:0))%list.length;spots[k].push([bx*w+(r()-.5)*.8+Math.sign(bx)*.5,z+(r()-.5)*.9,.88+.24*r(),r()*6.3])}}
+ const M=new THREE.Matrix4(),q=new THREE.Quaternion(),up=V(0,1,0);
+ list.forEach((p,k)=>{if(!spots[k].length)return;const g=plantGeometry(ph(p),seedOf(p),false),m=new THREE.InstancedMesh(g,plantMat,spots[k].length);m.frustumCulled=false;
+  spots[k].forEach(([a,z,s,y],i)=>m.setMatrixAt(i,M.compose(V(a,0,z),q.setFromAxisAngle(up,y),V(s,s,s))));fieldG.add(m);instances.push(m)})}
+let ground=null;
+function setHero(p){if(!R)return;if(heroKey!==p.id){heroKey=p.id;heroG.traverse(o=>{if(o.isMesh&&o!==ground)o.geometry.dispose()});heroG.clear();
+  const g=plantGeometry(ph(p),seedOf(p),true),m=new THREE.Mesh(g,plantMat);m.castShadow=m.receiveShadow=true;heroG.add(m);heroInfo=g.userData;
+  if(!ground){ground=new THREE.Mesh(new THREE.CircleGeometry(7,48),new THREE.MeshLambertMaterial({color:'#4a3a24',transparent:true,alphaMap:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,6,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.45,'#999');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})()}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true}
+  heroG.add(ground)}}
+function preset(n,snap){const a=cam.aspect||1,h=heroInfo;if(!h)return;const fit=(H,W)=>Math.max(H/2/Math.tan(.2618),W/2/Math.tan(.2618)/a);zoom=1;
+ if(n==='whole')goal={yaw:view.yaw,pitch:.07,dist:fit(h.H*1.12,Math.min(3.6,h.H*.9)),ty:h.H*.5};
+ if(n==='bloom')goal={yaw:view.yaw,pitch:.02,dist:fit(h.L*4.4+.5,(h.ring+h.W)*2.3),ty:h.crown+h.L*.25};
+ if(n==='inside')goal={yaw:view.yaw,pitch:-1.12,dist:fit(h.L*2.3,(h.ring+h.W)*1.2),ty:h.crown-h.L*.5};
+ if(snap)view={...goal}}
+let drag=null,ptrs=new Map();const cv=$('#gl');
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag=null;idle=0});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId),n=[e.clientX,e.clientY];
+ if(ptrs.size===2){const a=[...ptrs.values()],d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);ptrs.set(e.pointerId,n);const b=[...ptrs.values()],d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);if(d1>0)zoom=clamp(zoom*d0/d1,.35,2)}
+ else{ptrs.set(e.pointerId,n);goal.yaw-=(n[0]-o[0])*.009;view.yaw=goal.yaw;if(mode3==='hero'){goal.pitch=clamp(goal.pitch+(n[1]-o[1])*.007,-1.3,1.2);view.pitch=goal.pitch}}idle=0});
+for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>ptrs.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{if(mode3!=='hero')return;e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),.35,2)},{passive:false});
+let vw=0,vh=0,last=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;thumbStep();if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||h<4)return;
+ if(w!==vw||h!==vh){const was=vw;vw=w;vh=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(mode3==='hero')preset(curView,!was)}
+ uTime.value+=dt;idle+=dt;const still=!uWind.value;
+ const hero=mode3==='hero';heroG.visible=hero;fieldG.visible=!hero;scene.fog=hero?null:FOG;sun.castShadow=hero;
+ if(hero){if(idle>2.5&&!still&&!ptrs.size)goal.yaw+=dt*.16;const k=1-Math.exp(-dt*5);for(const i in view)view[i]+=(goal[i]-view[i])*k;const d=view.dist*zoom,cp=Math.cos(view.pitch);cam.position.set(Math.sin(view.yaw)*cp*d,view.ty+Math.sin(view.pitch)*d,Math.cos(view.yaw)*cp*d);cam.lookAt(0,view.ty,0);
+  const H=heroInfo?.H||8;sun.position.set(-4,H+5,6);sun.target.position.set(0,H*.6,0);const s=sun.shadow.camera;s.left=s.bottom=-H*.75;s.right=s.top=H*.75;s.near=.1;s.far=H*2+16;s.updateProjectionMatrix()}
+ else{const y=still?0:Math.sin(uTime.value*.07)*.12,yy=clamp(-(goal.yaw-.4)*.3,-.5,.5);const tall=clamp(1.5-cam.aspect,0,.9);cam.position.set(Math.sin(y)*3,8.6+tall*1.5+(1-grow)*3,22);cam.lookAt(Math.sin(y)*3+yy*22,5.4+tall*2.2,-6);sun.position.set(-7,9,-3);sun.target.position.set(0,0,0);
+  const g=grow<1?1-(1-grow)**2.2:1;for(const m of instances)m.scale.set(1,Math.max(.01,g),1)}
+ rim.position.set(5,3,hero?-6:8);cam.updateMatrixWorld();uLight.value.copy(sun.position).sub(sun.target.position).normalize().transformDirection(cam.matrixWorldInverse);
+ R.render(scene,cam)}
+
+/* thumbnails: one per frame on a second small renderer */
+const thumbs=new Map(),queue=[];let tS,tC,tL;
+function thumbStep(){if(!queue.length||!R)return;const p=queue.shift();if(!thumbs.has(p.g)){
+  if(!thumbR){try{thumbR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){queue.length=0;return}thumbR.setSize(250,300,false);tS=new THREE.Scene();tC=new THREE.PerspectiveCamera(26,250/300,.1,60);const a=new THREE.DirectionalLight('#fff0d8',2.7),b=new THREE.DirectionalLight('#9cc4ff',.8);a.position.set(-4,5,6);b.position.set(5,3,-6);tL=a;tS.add(a,b,new THREE.HemisphereLight('#cfe0ff','#4a3a20',1.05))}
+  const g=plantGeometry(ph(p),seedOf(p),true),m=new THREE.Mesh(g,plantMat),u=g.userData;tS.add(m);const y=u.crown-.12;tC.position.set(0,y-.2,7.6);tC.lookAt(0,y,0);tC.updateMatrixWorld();const l=uLight.value.clone(),w=uWind.value;uLight.value.copy(tL.position).normalize().transformDirection(tC.matrixWorldInverse);uWind.value=0;
+  thumbR.render(tS,tC);uLight.value.copy(l);uWind.value=w;thumbs.set(p.g,thumbR.domElement.toDataURL('image/png'));tS.remove(m);g.dispose()}
+ document.querySelectorAll(`img[data-th="${p.id}"]`).forEach(i=>i.src=thumbs.get(p.g))}
+const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function img(p){if(!thumbs.has(p.g)&&!queue.includes(p))queue.push(p);return`<img alt="" data-th="${p.id}" src="${thumbs.get(p.g)||BLANK}">`}
+
+/* ===================== SCREENS ===================== */
+let tab='nursery',cur=null,seg='traits',curView='bloom',picking=null,ret=null,chrSel=0,shared=null;
+const app=$('#app'),main=$('#main'),content=$('#content'),overlay=$('#overlay'),dlg=$('#dlg');
+const IC={nursery:'<path d="M12 21V9M12 9c-3-4-6-2-7 2 3 0 5 0 7-2zM12 9c3-4 6-2 7 2-3 0-5 0-7-2zM12 7V3M9 5l3 2 3-2"/>',cross:'<path d="M5 4c1 9 13 7 14 16M19 4C18 13 6 11 5 20M8 8h8M8 16h8"/>',bed:'<path d="M3 20h18M7 20v-6M12 20V9M17 20v-7M7 14c-2 0-3-1-3-3 2 0 3 1 3 3zM12 9c0-3 1-4 4-4 0 3-1 4-4 4zM17 13c0-2 1-3 3-3 0 2-1 3-3 3z"/>',reg:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6"/>'};
+let toastT;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600+m.length*22)}
+function setStage(k){main.className='s-'+k;mode3=k==='plant'?'hero':'field';overlay.innerHTML=''}
+const card=(p,sub,act='open',cls='')=>`<button class="card ${cls}" data-a="${act}" data-id="${p.id}">${img(p)}<span class="nm">${nm(p)}${sub?`<small>${sub}</small>`:''}</span></button>`;
+const brief=p=>{const q=ph(p);return`${T2('cls',q.cls)}, ${q.early?t('early'):t('late')}`};
+const fieldPlants=()=>{const m=mine().slice(0,6);return m.length>=4?m:[...m,...avail().filter(p=>!p.f.sp).slice(0,6-m.length)]};
+
+function render(top){document.documentElement.lang=pref.lang;if(!S)return;
+ $('#yr').textContent=S.year;$('#gen').textContent=S.mode==='free'?t('freeM'):`${t('gen')} ${S.gen}`;$('#lang').textContent=t('otherL');$('#lang').setAttribute('aria-label',t('other'));
+ $('#nav').innerHTML=['nursery','cross','bed','reg'].map(k=>`<button data-a="tab" data-id="${k}" ${k===tab&&!cur?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t(k)}${k==='cross'&&S.plan.length?`<b>${S.plan.length}</b>`:''}</button>`).join('');
+ const y=content.scrollTop;if(cur)viewPlant();else({nursery:viewNursery,cross:viewCross,bed:viewBed,reg:viewReg})[tab]();content.scrollTop=top?0:y}
+
+function viewNursery(){setStage('field');setField(fieldPlants());const m=mine(),A=avail(),grp=(k,s)=>{const l=A.filter(p=>p.f.set===s);return l.length?`<h3>${t(k)}</h3><div class="grid">${l.map(p=>card(p,brief(p))).join('')}</div>`:''};
+ content.innerHTML=`<h2>${t('nurT')}</h2><p class="dim">${t('nurP')}</p><h3>${t('own')}</h3>${m.length?`<div class="grid">${m.map(p=>card(p,brief(p))).join('')}</div>`:`<p class="dim">${t('noOwn')}</p>`}${grp('regs','reg')}${grp('old','old')}${S.arrived?grp('wild','wild'):`<h3>${t('wild')}</h3><p class="dim">${t('wildSoon')}</p>`}`}
+
+let fc={k:'',v:null};
+function forecast(m,f){const k=m.id+'x'+f.id+S.nid;if(fc.k===k)return fc.v;const r=rng(99),a=Array.from({length:320},()=>pheno(child(m.g,f.g,r))),cnt=(fn)=>{const c={};a.forEach(p=>{const x=fn(p);c[x]=(c[x]||0)+1/a.length});return c},h=a.map(p=>p.height).sort((x,y)=>x-y);
+ return(fc={k,v:{cls:cnt(p=>p.cls),smell:cnt(p=>p.smell),early:cnt(p=>p.early?'early':'late'),h:[h[32],h[287]],F:a.reduce((s,p)=>s+p.F,0)/a.length}}).v}
+const pct=x=>x>0&&x<.01?'<1%':Math.round(x*100)+'%';
+const distr=(o,order,col,lab)=>{const k=order.filter(i=>o[i]);return`<div class="dist">${k.map(i=>`<i style="flex:${o[i]};background:${col(i)}"></i>`).join('')}</div><div class="leg">${k.map(i=>`<span><i style="background:${col(i)}"></i>${lab(i)} ${pct(o[i])}</span>`).join('')}</div>`};
+function punnett(m,f){const a=ph(m).Y,b=ph(f).Y;if(a.length!==2||b.length!==2)return`<p class="dim">${t('punMax')}</p>`;
+ return`<table class="pun"><tr><th>♀ ♂</th>${b.map(x=>`<th>${x}</th>`).join('')}</tr>${a.map(x=>`<tr><th>${x}</th>${b.map(z=>{const y=x+z==='yy';return`<td style="background:${y?CLC.yellow:'#c94a16'};color:${y?'#241a02':'#fff'}">${[x,z].sort().join('')}</td>`}).join('')}</tr>`).join('')}</table><p class="dim">${t('punN')}</p>`}
+function viewCross(){if(picking)return viewPick();setStage('none');const m=S.m&&P(S.m),f=S.f&&P(S.f),slot=(p,k,s)=>p?card(p,`${s} ${t(k)}`,'pick:'+k,'slot'):`<button class="card slot" data-a="pick:${k}"><span class="ph">${s}<br>${t('pick')} ${t(k)}</span></button>`;
+ let x='';if(m&&f){const c=compat(m.g,f.g),lv=c.s===0?0:c.s<.35?1:c.s<.65?2:3;x=`<h3>${t('expect')}</h3><div class="tr"><span>${t('seedset')}</span><span class="v">${t('s'+lv)}</span></div>${c.why?`<p class="note ${lv?'':'bad'}">${T2('why',c.why)}</p>`:''}`;
+  if(lv){const q=forecast(m,f);x+=`${m.id===f.id?`<p class="note">${t('self')}</p>`:''}<div class="tr"><span>${t('inbr')}</span><span class="v">${pct(q.F)}</span></div><div class="tr"><span>${t('height')}</span><span class="v">${t('range',{a:Math.round(q.h[0]),b:Math.round(q.h[1])})}</span></div>
+   <h3>${t('colour')}</h3>${distr(q.cls,Object.keys(CLC),i=>CLC[i],i=>T2('cls',i))}<h3>${t('smell')}</h3>${distr(q.smell,['0','1','2'],i=>['#8fb356','#c9a24a','#a4572f'][i],i=>T2('smells',i))}<h3>${t('time')}</h3>${distr(q.early,['early','late'],i=>i==='early'?'#f3c535':'#7f6a45',i=>t(i))}
+   <h3>${t('genes')}</h3>${punnett(m,f)}`}
+  x=`<button class="btn go" data-a="sow" ${lv&&S.plan.length<3?'':'disabled'}>${t('poll')}</button>${S.plan.length>=3?`<p class="dim">${t('full')}</p>`:''}`+x}
+ else x=`<p class="dim">${t('needTwo')}</p>`;
+ const plan=S.plan.length?`<h3>${t('inGround')}</h3>${S.plan.map((c,i)=>`<div class="plan"><span>${nm(P(c.m))} × ${nm(P(c.f))}</span><button class="hb" data-a="unplan" data-id="${i}">${t('remove')}</button></div>`).join('')}<div class="row"><button class="btn go" style="background:var(--sun);border-color:var(--sun)" data-a="grow">${t('growB')}: ${S.year+5}</button></div>`:'';
+ content.innerHTML=`<h2>${t('crT')}</h2>${plan}<div class="slots">${slot(m,'mom','♀')}<span class="x">×</span>${slot(f,'dad','♂')}</div>${x}`}
+function viewPick(){setStage('none');const A=avail(),m=mine();content.innerHTML=`<button class="hb" data-a="pickback">‹ ${t('back')}</button><h2 style="margin-top:12px">${t('pick')} ${t(picking)}</h2>${[['own',m],['regs',A.filter(p=>p.f.set==='reg')],['wild',A.filter(p=>p.f.set==='wild')],['old',A.filter(p=>p.f.set==='old')]].filter(x=>x[1].length).map(([k,l])=>`<h3>${t(k)}</h3><div class="grid">${l.map(p=>card(p,brief(p),'choose')).join('')}</div>`).join('')}`}
+
+function viewBed(){setStage('none');content.innerHTML=`<h2>${t('bedT')} ${S.bed.length?S.year:''}</h2>${S.bed.length?`<p class="dim">${t('bedP')}</p>`+S.bed.map(b=>`<h3>${nm(P(b.m))} × ${nm(P(b.f))}</h3><p>${t('ofS',{k:b.kids.length,n:SOWN})} <span class="dim">${[['lN',b.noseed],['lF',b.fus],['lW',b.weak]].filter(x=>x[1]).map(([k,n])=>t(k,{n})).join(', ')}</span></p>${b.why?`<p class="note">${T2('why',b.why)}</p>`:''}<div class="grid">${b.kids.map(id=>{const p=P(id),q=ph(p);return`<div class="seed ${p.kept?'kept':''}">${card(p,`${Math.round(q.height)} cm, ${T2('smells',q.smell)}`,'open',p.kept?'kept':'')}<button class="keep" data-a="keep" data-id="${id}" aria-pressed="${!!p.kept}" aria-label="${t('keep')} ${esc(p.name)}"><i>${p.kept?'✓':'+'}</i></button></div>`}).join('')}</div>`).join(''):`<p class="dim">${t('bedEmpty')}</p><button class="btn go" data-a="tab" data-id="cross">${t('crT')}</button>`}`}
+
+function viewReg(){setStage('none');content.innerHTML=`<h2>${t('regT')}</h2><h3>${t('goals')}</h3>${TX[pref.lang].G.map(([a,b],i)=>`<div class="goal ${S.goals.includes(i)?'done':''}"><i>${S.goals.includes(i)?'✓':i+1}</i><div><b>${a}</b><span class="dim">${b}</span></div></div>`).join('')}<h3>${t('regs')}</h3><p class="dim">${t('regP')}</p><div class="grid">${regList.map(p=>{const r=S.reg[p.f.id];return card(p,`${p.f.y0}<br>${t('best')}: ${r?r.s+'%':t('noneY')}`,'open',r&&r.s>=MATCH?'kept':'')}).join('')}</div>`}
+
+/* ---- one plant ---- */
+function viewPlant(){const p=cur===shared?.id?shared:P(cur);if(!p){cur=null;return render()}const q=ph(p),isF=!!p.f;setStage('plant');setHero(p);
+ overlay.innerHTML=`<button class="back" data-a="back">‹ ${t('back')}</button>${R?`<div class="views">${['whole','bloom','inside'].map(v=>`<button data-a="view" data-id="${v}" aria-pressed="${v===curView}">${t(v)}</button>`).join('')}</div>`:`<p style="padding:60px 16px">${t('noGL')}</p>`}`;
+ const canUse=p!==shared&&q.ploidy!==3&&(!isF||avail().includes(p));
+ const line=isF?[t(p.f.sp?'spF':p.f.set==='reg'?'regF':'founder'),p.f.y0?t(p.f.set==='reg'?'introR':'intro',{y:p.f.y0}):''].filter(Boolean).join(', '):p.m?`${nm(P(p.m))} × ${nm(P(p.fa))}, ${p.year}`:'';
+ const b=isF?null:bestMatch(p);
+ content.innerHTML=`${p===shared?`<p class="note">${t('sharedP')}</p>`:''}<h2>${nm(p)}</h2><p class="dim" style="margin:4px 0">${line}</p><p style="margin:4px 0"><b>${p.f?.sp?'':t('grp')[q.group]+'. '}</b>${b?`${t('looks')} ${b.r.name} (${b.s}%).`:''}</p>
+ <div class="row">${p===shared?`<button class="btn go" data-a="adopt">${t('addN')}</button>`:canUse?`<button class="btn" data-a="use:m">${t('asMom')}</button><button class="btn" data-a="use:f">${t('asDad')}</button>`:q.ploidy===3?`<p class="note">${T2('why','triploid')}</p>`:''}</div>
+ ${!isF&&p!==shared?`<div class="row"><button class="btn" data-a="keep" data-id="${p.id}" aria-pressed="${!!p.kept}">${t(p.kept?'unkeep':'keep')}</button><button class="btn" data-a="rename">${t('rename')}</button><button class="btn" data-a="share">${t('share')}</button></div>`:''}
+ <div class="seg" role="tablist">${['traits','genome','ped'].map(k=>`<button role="tab" aria-selected="${k===seg}" data-a="seg" data-id="${k}">${t(k)}</button>`).join('')}</div>${seg==='traits'?traitsH(p,q):seg==='genome'?genomeH(p,q):pedH(p)}`}
+const lvl=v=>T2('lvl',Math.min(4,Math.floor(v*5)));
+const FMT={height:v=>Math.round(v)+' cm',leaf:v=>Math.round(v)+' cm',len:v=>Math.round(v)+' mm',wid:v=>Math.round(v)+' mm',nfl:v=>v,bracts:v=>v,days:v=>`${Math.round(v)} ${t('dys')} (${v<=173?t('early'):t('late')})`,stem:v=>T2('anth',Math.round(v)),bract:v=>T2('anth',Math.round(v)),bulb:v=>Math.round(v),res:lvl,vig:lvl};
+function traitsH(p,q){const pr=[[p.m,'♀'],[p.fa,'♂']].map(([i,s])=>[i&&P(i)&&ph(P(i)),s]).filter(x=>x[0]);
+ const n=p.f?[p.f.set!=='own'?t('estN'):'',{helena:t('helN'),obeauty:t('obN'),maxima:t('rmN'),edu:t('eduN'),inod:t('eduN')}[p.f.id]||(p.f.o==='X'?t('xN'):'')].filter(Boolean):[];
+ return`<div class="tr"><span>${t('colour')}</span><span class="v"><i style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:${CLC[q.cls]}"></i>${T2('cls',q.cls)}</span></div><div class="tr"><span>${t('smell')}</span><span class="v">${T2('smells',q.smell)}</span></div>${Object.keys(FMT).map(k=>{const[a,b]=QT[k],x=v=>clamp((v-a)/(b-a)*100,1,99);return`<div class="tr"><span>${t('T')[k]}</span><span class="v">${FMT[k](q[k])}</span><div class="bar"><i style="left:${x(q[k])}%"></i>${pr.map(([z,s])=>`<u style="left:${x(z[k])}%">${s}</u>`).join('')}</div></div>`}).join('')}${n.map(x=>`<p class="dim">${x}</p>`).join('')}`}
+function genomeH(p,q){const a=ancestry(p.g),n=p.g.length,W=n>2?7:11,H=92,cw=57;let s='';
+ for(let c=0;c<NCHR;c++){const X=(c%6)*cw+cw/2,Y=Math.floor(c/6)*128+6,tw=n*W+(n-1)*3;s+=`<g data-a="chr" data-id="${c}" style="cursor:pointer" role="button" aria-label="${t('chr')} ${c+1}"><rect x="${X-cw/2+2}" y="${Y-5}" width="${cw-4}" height="121" rx="6" fill="${c===chrSel?'#3a2f1f':'transparent'}"/>`;
+  p.g.forEach((h,k)=>{const x=X-tw/2+k*(W+3),id=`c${c}_${k}`;s+=`<clipPath id="${id}"><rect x="${x}" y="${Y}" width="${W}" height="${H}" rx="${W/2}"/></clipPath><g clip-path="url(#${id})">`;for(let b=0;b<NBIN;b++)s+=`<rect x="${x}" y="${Y+b*H/NBIN}" width="${W}" height="${H/NBIN+.4}" fill="${SPC[AL[idAt(h,c*NBIN+b)].o]}"/>`;s+='</g>';
+   for(const g in GENE)if(GENE[g].c===c){const v=AL[idAt(h,gpos(g))][g],l=g==='S'?(v>=1?'S':v>0?'s':'0'):v;s+=`<circle cx="${x+W/2}" cy="${Y+(GENE[g].b+.5)*H/NBIN}" r="6.4" fill="#17130d"/><text x="${x+W/2}" y="${Y+(GENE[g].b+.5)*H/NBIN+3.6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f3e8d0">${l}</text>`}});
+  s+=`<text x="${X}" y="${Y+H+16}" text-anchor="middle" font-size="13" fill="#bfae8e">${c+1}</text></g>`}
+ const L=[];for(const g in GENE)if(GENE[g].c===chrSel)L.push([GENE[g].b,`<b>${q[g].map(v=>g==='S'?(v>=1?'S':v>0?'s':'0'):v).join('')}</b> ${t(g+'s')}`]);
+ for(const k of QK)LOCI[k].forEach((pos,i)=>{if(Math.floor(pos/NBIN)===chrSel&&t('T')[k]){const v=p.g.map(h=>AL[idAt(h,pos)][k][i]),m=(QT[k][1]-QT[k][0]);L.push([pos%NBIN,`${t('T')[k]} <span class="dim">${v.map(x=>{const z=clamp((x-QT[k][0])/m,0,1);return z<.33?'−':z<.62?'±':'+'}).join(' / ')}</span>`])}});L.sort((x,y)=>x[0]-y[0]);
+ return`<h3 style="margin-top:0">${t('anc')}</h3>${distr(a,Object.keys(SPC),i=>SPC[i],i=>T2('spn',i))}<p class="dim">${t('chrP')}</p><svg class="chr" viewBox="0 0 342 254" font-family="Alegreya Sans,sans-serif">${s}</svg><h3>${t('chr')} ${chrSel+1}</h3>${L.map(x=>`<div style="padding:4px 0">${x[1]}</div>`).join('')}<div class="tr" style="margin-top:12px"><span>${t('plo')}</span><span class="v">${T2('plot',n)}</span></div><div class="tr"><span>${t('F')}</span><span class="v">${q.F.toFixed(2)}</span></div>`}
+function pedH(p){if(p.f)return`<p class="dim">${p.f.id==='helena'?t('helN'):p.f.set==='reg'?(p.f.id==='obeauty'?t('obN'):t('xN')):t('founder')}</p>`;
+ let row=[p],h='';for(let d=0;d<3;d++){const nx=[];for(const x of row)nx.push(x&&!x.f&&x.m?P(x.m):null,x&&!x.f&&x.fa?P(x.fa):null);if(!nx.some(Boolean))break;const cols=Math.min(4,nx.length);h+=`<div class="ped" style="grid-template-columns:repeat(${cols},1fr)">${nx.map((x,i)=>x?card(x,i%2?'♂':'♀'):`<div class="un">${t('unk')}</div>`).join('')}</div>`;row=nx}
+ return h||`<p class="dim">${t('unk')}</p>`}
+
+/* ===================== ACTIONS ===================== */
+function open(id){if(!cur){ret={tab,picking,y:content.scrollTop}}cur=id;seg='traits';curView='bloom';view.yaw=goal.yaw=.4;render(true);preset('bloom',true)}
+function setKeep(p,on){p.kept=on;const m=on?award(p):[];save();toast(m.length?m.join('. '):`${t(on?'keptT':'unkept')}: ${p.name}`)}
+function ask(html,on){dlg.innerHTML=html;dlg.onclick=e=>{const b=e.target.closest('[data-d]');if(b){const v=b.dataset.d;dlg.close();on?.(v)}};dlg.showModal()}
+function doGrow(){const y0=S.year;S.year+=5;S.gen++;const bed=[];const r=rng((Math.random()*2**31)|0);
+ S.plan.forEach((c,ci)=>{const o=sow(P(c.m).g,P(c.f).g,r),kids=o.kids.map((g,i)=>{const id='p'+S.nid++;S.plants[id]={id,name:`${String(S.year).slice(2)}-${ci+1}-${String(i+1).padStart(2,'0')}`,g,m:c.m,fa:c.f,year:S.year,kept:false};return id});bed.push({m:c.m,f:c.f,kids,noseed:o.noseed,fus:o.fus,weak:o.weak,why:o.why})});
+ S.bed=bed;S.plan=[];prune();const arr=!S.arrived&&S.year>=1988;if(arr)S.arrived=true;save();tab='bed';cur=null;picking=null;
+ const list=bed.flatMap(b=>b.kids).map(P),pickd=list.filter((_,i)=>i%Math.max(1,Math.ceil(list.length/6))===0);
+ const done=()=>{if(fin)return;fin=true;grow=1;$('#grow').hidden=true;app.classList.remove('intro');render(true);if(arr)ask(`<h2>${t('arrT')}</h2><p>${t('arrP')}</p><button class="btn go" data-d="1">${t('arrB')}</button>`,()=>{tab='nursery';render(true)})};let fin=false;
+ if(!R||!list.length||!uWind.value)return done();
+ setStage('field');setField(pickd);app.classList.add('intro');$('#grow').hidden=false;$('#grow small').textContent=t('tap');grow=0;$('#toast').classList.remove('on');const s=performance.now(),D=4600;$('#grow').onclick=done;
+ const step=()=>{if(fin)return;const k=clamp((performance.now()-s)/D,0,1);grow=smooth(.05,.92,k);$('#grow span').textContent=y0+Math.min(5,Math.floor(k*5.8));k<1?requestAnimationFrame(step):done()};step();setTimeout(done,D+4000)}
+function shareLink(p){const u=location.href.split('#')[0]+'#p='+encodeG(p.g)+'&n='+encodeURIComponent(p.name);
+ const copy=()=>navigator.clipboard?.writeText(u).then(()=>toast(t('shared')),fail)??fail(),fail=()=>ask(`<p>${t('shareFail')}</p><input type="text" readonly value="${esc(u)}"><div class="row"><button class="btn" data-d="0">${t('close')}</button></div>`);
+ if(navigator.share)navigator.share({title:p.name,url:u}).catch(e=>{if(e.name!=='AbortError')copy()});else copy()}
+function info(){ask(`<h2>${t('infoT')}</h2>${t('infoH')}<h3>${t('data')}</h3><p>${t('dataP')}</p><div style="display:grid;gap:10px"><button class="btn" data-d="exp">${t('exp')}</button><button class="btn" data-d="imp">${t('imp')}</button><button class="btn" data-d="home">${t('home')}</button><button class="btn" data-d="reset">${t('reset')}</button><button class="btn go" data-d="0">${t('close')}</button></div>`,v=>{
+ if(v==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`kroon-op-kroon-${S.mode}-${S.year}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ if(v==='imp'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{let d=null;try{d=JSON.parse(await i.files[0].text())}catch(e){}if(!validState(d))return toast(t('badFile'));S=d;pref.mode=S.mode;store(PREF,pref);save();cur=null;tab='nursery';render(true);toast(t('restored'))};i.click()}
+ if(v==='home')intro();if(v==='reset')ask(`<p>${t('resetQ')}</p><div class="row"><button class="btn" data-d="0">${t('cancel')}</button><button class="btn go" data-d="1">${t('resetY')}</button></div>`,x=>{if(x==='1'){S=fresh(S.mode);save();cur=null;tab='nursery';picking=null;render(true)}})});dlg.scrollTop=0}
+function intro(){cur=null;app.classList.add('intro');setStage('field');setField(['obeauty','passion','garland','rbeauty','sensation','fantasy'].map(i=>founders['f_'+i]));const a=load(KEY('story')),b=load(KEY('free')),sa=validState(a)&&a.gen>0,sb=validState(b)&&b.gen>0;
+ document.documentElement.lang=pref.lang;$('#intro').hidden=false;$('#intro').innerHTML=`<div style="display:flex;flex-direction:column"><button class="hb lang" data-a="lang">${t('other')}</button><h1>Kroon<br>op Kroon</h1><p class="sub">${t('sub')}</p></div><div><button class="btn go" data-a="mode" data-id="story">${sa?`${t('cont')} ${a.year}`:t('start')}<small>${t('startS')}</small></button><button class="btn" data-a="mode" data-id="free">${t('free')}${sb?` (${b.year})`:''}<small>${t('freeS')}</small></button></div>`}
+function enter(m){pref.mode=m;store(PREF,pref);const d=load(KEY(m));S=validState(d)?d:fresh(m);$('#intro').hidden=true;app.classList.remove('intro');tab='nursery';cur=null;picking=null;if(shared){cur=shared.id;seg='traits';render(true);preset('bloom',true)}else render(true)}
+const A={tab:id=>{cur=null;picking=null;tab=id;render(true)},open,
+ back:()=>{cur=null;if(shared&&!ret){shared=null;history.replaceState(null,'',location.pathname+location.search)}const y=ret?.y||0;if(ret){tab=ret.tab;picking=ret.picking}ret=null;render(true);content.scrollTop=y},
+ view:id=>{curView=id;preset(id);overlay.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))},
+ seg:id=>{seg=id;render()},chr:id=>{chrSel=+id;render()},'pick:mom':()=>{picking='mom';render(true)},'pick:dad':()=>{picking='dad';render(true)},pickback:()=>{picking=null;render(true)},
+ choose:id=>{S[picking==='mom'?'m':'f']=id;picking=null;save();render(true)},
+ 'use:m':()=>use('m'),'use:f':()=>use('f'),
+ sow:()=>{if(S.plan.length>=3||!compat(P(S.m).g,P(S.f).g).s)return;S.plan.push({m:S.m,f:S.f});save();render(true);toast(t('added'))},unplan:id=>{S.plan.splice(+id,1);save();render()},grow:doGrow,
+ keep:id=>{const p=S.plants[id];setKeep(p,!p.kept);render()},
+ rename:()=>{const p=P(cur);ask(`<h2>${t('newName')}</h2><p><input type="text" id="nn" maxlength="40" value="${esc(p.name)}"></p><div class="row"><button class="btn" data-d="0">${t('cancel')}</button><button class="btn go" data-d="1">${t('ok')}</button></div>`,v=>{const n=$('#nn').value.trim();if(v==='1'&&n){p.name=n.slice(0,40);save();render()}});$('#nn').select()},
+ share:()=>shareLink(P(cur)),adopt:()=>{const id='p'+S.nid++;S.plants[id]={id,name:shared.name,g:shared.g,kept:true};shared=null;history.replaceState(null,'',location.pathname+location.search);cur=id;ret=null;save();toast(t('keptT')+': '+S.plants[id].name);render(true);preset('bloom',true)},
+ mode:enter,lang:()=>{pref.lang=pref.lang==='nl'?'en':'nl';store(PREF,pref);$('#intro').hidden?render():intro()}};
+/* a plant must be in the collection to stay available as a parent */
+function use(k){const p=P(cur);if(!p.f&&!p.kept)setKeep(p,true);S[k]=cur;save();cur=null;ret=null;picking=null;tab='cross';render(true)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b.dataset.id)});
+$('#lang').onclick=()=>A.lang();$('#info').onclick=info;
+function readShare(){const h=new URLSearchParams(location.hash.slice(1)),g=h.get('p')&&decodeG(h.get('p'));if(g)shared={id:'p0',name:(h.get('n')||'?').slice(0,40),g,kept:false}}
+readShare();addEventListener('hashchange',()=>{if(location.hash.startsWith('#p='))location.reload()});
+if(R)initField();intro();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
