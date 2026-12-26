@@ -42,6 +42,7 @@
     "pillartwordle": { "title": "Pillar Twordle",         "group": "Toys & games", "description": "A Wordle-style game about the global minimum tax." },
     "routerswitch":  { "title": "Routers vs Switches",    "group": "Teaching",     "description": "Send packets across two LANs and see how switches and routers differ, for OCR GCSE." },
     "rivercrossing": { "title": "River Crossing",         "group": "Toys & games", "description": "The classic river-crossing logic puzzle." },
+    "sax":           { "title": "Brass Tacks",            "group": "Teaching",     "description": "Learn alto sax basics on a playable 3D sax, with lessons and songs for people who know music." },
     "stikstof":      { "title": "Stikstof",               "group": "Explainers",   "description": "Visual explainer, in Dutch and English, on the nitrogen crisis and why the UK doesn't have one." },
     "tilt":          { "title": "Tilt",                   "group": "Toys & games", "description": "Particle toys that pour, swirl and scatter as you move your phone." },
     "timeline":      { "title": "Timeline Puzzle",        "group": "Toys & games", "description": "Drag historical events into the right order." },
