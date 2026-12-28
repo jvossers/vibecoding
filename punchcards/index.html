@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Do Not Fold: how punch cards worked</title>
+<meta name="description" content="Punch, read, add and sort 3D punch cards, from a single hole up to a dropped program deck.">
+<meta name="theme-color" content="#1c57a5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=Rokkitt:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#1c57a5; --deep:#123a73; --ink:#12243f; --soft:#52627a; --line:#d5dce6; --wash:#eaf0f7; --sheet:#fbfcfe;
+  --live:#ffb71b; --red:#c93a1e; --ok:#1c6b45; --buff:#f0dcab;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--blue);color:var(--ink);
+  font:400 16.5px/1.45 "IBM Plex Sans","Segoe UI",sans-serif;overscroll-behavior:none}
+h1,h2,.slab{font-family:Rokkitt,Rockwell,Georgia,serif;font-weight:700;line-height:1.04;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+b{font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--live);outline-offset:2px}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{position:relative;flex:1 1 0;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sheet{position:relative;z-index:2;flex:none;min-height:0;overflow:hidden;background:var(--sheet);display:flex;flex-direction:column;max-height:62dvh}
+#app.home #sheet{flex:0 0 64dvh;max-height:none}
+#body{overflow:auto;padding:18px 18px 10px;flex:1 1 auto;overscroll-behavior:contain}
+#body>*{max-width:560px;margin-left:auto;margin-right:auto}
+#body>*+*{margin-top:11px}
+#body h2{font-size:28px}
+#foot{flex:none;padding:8px 18px calc(12px + var(--sb))}
+#foot>div{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.top{position:absolute;left:10px;right:10px;top:calc(8px + var(--st));display:flex;gap:8px;align-items:center;color:#fff;pointer-events:none}
+.top>*{pointer-events:auto}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:6px;background:#0d2d5c8c;color:#fff;flex:none}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* progress: one slot per step, shaped like a punched hole */
+#pips{flex:1;display:flex;gap:7px;justify-content:center;pointer-events:none}
+#pips i{width:8px;height:18px;border-radius:1px;box-shadow:inset 0 0 0 1.5px #ffffff80}
+#pips i.on{background:#fff;box-shadow:none}
+#cap{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none}
+#cap span{display:inline-block;background:#0d2d5ccc;color:#fff;border-radius:4px;padding:5px 11px;font-size:14.5px;max-width:92%}
+#strip button{position:absolute;left:0;width:62px;padding-right:9px;display:flex;align-items:center;justify-content:flex-end;font:500 15px/1 "IBM Plex Mono",monospace;color:#fff}
+#strip button::before{content:"";position:absolute;left:10px;top:50%;width:9px;height:18px;margin-top:-9px;border-radius:1px;box-shadow:inset 0 0 0 1.5px #ffffffa0}
+#strip button[aria-pressed=true]::before{background:var(--live);box-shadow:none}
+#strip button:active{background:#ffffff30}
+#nav{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:grid;gap:8px;justify-items:center;color:#fff}
+#nav output{font:700 26px/1 Rokkitt,serif;text-align:center;background:#0d2d5c8c;border-radius:6px;padding:7px 4px 5px;min-width:44px}
+#nav small{display:block;font:500 11.5px/1 "IBM Plex Sans",sans-serif}
+#labels span{position:absolute;transform:translate(-100%,-50%);color:#fff;font:500 14px/1 "IBM Plex Mono",monospace;pointer-events:none;white-space:nowrap}
+#labels span.hot{color:var(--live)}
+
+.cta{flex:1;min-height:52px;border-radius:6px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;padding:8px 16px}
+.cta:active{transform:translateY(1px)}
+.cta.alt{background:var(--wash);color:var(--ink)}
+.cta:disabled{opacity:.45}
+.prev{flex:0 0 52px;display:grid;place-items:center}
+.prev svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;gap:8px}
+.opts{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.opts.one{grid-template-columns:1fr}
+.opts button{min-height:48px;border-radius:6px;background:var(--wash);font-weight:600;padding:8px 12px;line-height:1.25}
+.opts .yes{background:var(--ok);color:#fff}
+.opts .no{background:#f6ded8;color:#8c2712}
+.msg{font-weight:500;min-height:1.45em}
+.msg.good{color:var(--ok)} .msg.bad{color:var(--red)}
+.note{font-size:14.5px;color:var(--soft)}
+.goal{font-weight:600}
+.big{font:700 34px/1 Rokkitt,serif;font-variant-numeric:tabular-nums}
+.word{display:flex;gap:5px;flex-wrap:wrap}
+.word i{font:500 19px/1 "IBM Plex Mono",monospace;min-width:32px;height:36px;padding:0 6px;display:grid;place-items:center;border-radius:4px;background:var(--wash);color:var(--soft)}
+.word i.at{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.word i.ok{background:var(--ink);color:#fff}
+table.z{width:100%;border-collapse:collapse;font:500 14.5px/1.2 "IBM Plex Mono",monospace;text-align:center}
+table.z th,table.z td{padding:5px 0;font-weight:500}
+table.z th{color:var(--soft)} table.z tr+tr{border-top:1px solid var(--line)}
+input[type=range]{width:100%;height:36px;margin:0;display:block;accent-color:var(--ink)}
+.chart{width:100%;display:block}
+.chart text{font:500 11px "IBM Plex Mono",monospace;fill:var(--soft)}
+.kb{display:grid;gap:5px}
+.kb div{display:flex;gap:4px;justify-content:center}
+.kb button{flex:0 1 calc(10% - 4px);height:40px;border-radius:5px;background:#dde5ef;font-weight:600;font-size:16px;box-shadow:0 2px 0 #b4c1d1}
+.kb button:active{transform:translateY(2px);box-shadow:none}
+.kb .w{flex:1 1 60px!important;font-size:15px}
+.list{font:500 12px/1.55 "IBM Plex Mono",monospace;white-space:pre;overflow-x:auto;background:var(--wash);padding:8px 10px;border-radius:6px}
+.list em{font-style:normal;color:var(--red)}
+.homehead h1{font-size:46px}
+ol.path{list-style:none;padding:0}
+ol.path li+li{border-top:1px solid var(--line)}
+ol.path button{display:grid;grid-template-columns:22px 1fr;gap:14px;width:100%;text-align:left;align-items:center;min-height:68px;padding:9px 0}
+ol.path button::before{content:"";width:13px;height:30px;border-radius:1.5px;box-shadow:inset 0 0 0 2px #9fb0c6;justify-self:center}
+ol.path .done::before{background:var(--blue);box-shadow:none}
+ol.path b{display:block;font:700 22px/1.05 Rokkitt,serif}
+ol.path small{font-size:14.5px;color:var(--soft);line-height:1.3;display:block;margin-top:2px}
+@media (max-height:700px){#body{padding-top:13px}#body h2{font-size:24px}#body>*+*{margin-top:8px}html,body{font-size:15.5px}.kb button{height:35px}.cta{min-height:46px}.homehead h1{font-size:38px}}
+@media (min-width:760px) and (min-aspect-ratio:1/1),(orientation:landscape){
+  #app{flex-direction:row}
+  #sheet,#app.home #sheet{flex:0 0 min(46vw,440px);max-height:none;height:100dvh;padding-right:env(safe-area-inset-right,0px)}
+  #body{padding-top:26px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="gl" aria-label="3D view of the punch card and machine"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="strip" role="group" aria-label="Rows of the current column" hidden></div>
+    <div id="nav" hidden>
+      <button class="ico" id="cl" aria-label="Previous column"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <output id="cn"></output>
+      <button class="ico" id="cr" aria-label="Next column"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="top">
+      <button class="ico" id="home" aria-label="All lessons"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div id="pips"></div>
+      <button class="ico" id="snd" aria-label="Sound"></button>
+    </div>
+    <div id="cap" aria-live="polite"></div>
+  </div>
+  <main id="sheet"><div id="body"></div><div id="foot"><div></div></div></main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
