@@ -196,4 +196,73 @@ SUBJECTS.push({ id: 'biology', name: 'Biology', topics: [
         g.text(['Plasma delivers food, hormones and heat', 'Red cells carry oxygen on haemoglobin', 'White cells hunt down germs', 'Platelets plug cuts and start clots'][s.f], 180, 234, { size: 16, w: 700 });
       }, ctl: [{ k: 'f', label: 'Show', opts: ['Plasma', 'Red', 'White', 'Platelets'], val: 1 }] } }],
   q: { q: 'Where does the right side of your heart pump blood?', o: ['To the lungs', 'Round the body', 'To the brain', 'To the left side directly'], why: 'The right side takes used blood and sends it to collect oxygen. The left side then pushes it round the body.' } },
+
+{ id: 'immune', name: 'Immune system', cards: [
+  { t: 'Immune system', p: 'Skin and mucus keep most germs out. Anything that gets in meets white blood cells that swallow invaders whole. That first response is fast, but it treats every germ the same.',
+    f: 'block → swallow → remember', eg: '<b>Try it:</b> tap the picture to let germs in. Redness and swelling round a cut are extra blood bringing white cells.',
+    v: { alt: 'White blood cells chasing and swallowing germs. Tap to add more germs.',
+      init(s) { s.g = range(7).map(() => [rnd(190, 335), rnd(30, 190), rnd(0, 6)]); s.w = [[60, 60], [70, 110], [55, 165]].map(p => ({ x: p[0], y: p[1], f: 0 })); s.n = 0; },
+      tap(s, x, y) { if (s.g.length < 45) range(4).forEach(() => s.g.push([clamp(x + rnd(-16, 16), 24, 336), clamp(y + rnd(-16, 16), 24, 196), rnd(0, 6)])); },
+      draw(g, s, dt, t) {
+        g.rect(8, 8, 344, 204, g.tone, g.a, 5, 10); s.g.forEach(q => { q[2] += rnd(-1, 1) * dt * 9; q[0] = clamp(q[0] + Math.cos(q[2]) * 20 * dt, 22, 338); q[1] = clamp(q[1] + Math.sin(q[2]) * 20 * dt, 22, 198); }); if (dt && s.g.length && s.g.length < 45 && Math.random() < dt * s.g.length * .035) { const q = s.g[0]; s.g.push([q[0] + 8, q[1] + 8, rnd(0, 6)]); }
+        const tk = new Set(); s.w.forEach((w, i) => { let b = null, d = 1e9; s.g.forEach(q => { const e = Math.hypot(q[0] - w.x, q[1] - w.y); if (!tk.has(q) && e < d) { d = e; b = q; } }); w.f = Math.max(0, w.f - dt); if (b) { tk.add(b); w.a = Math.atan2(b[1] - w.y, b[0] - w.x); const v = 46 * dt; w.x += Math.cos(w.a) * v; w.y += Math.sin(w.a) * v; if (d < 18) { s.g.splice(s.g.indexOf(b), 1); w.f = 1; s.n++; } } });
+        s.g.forEach(q => { range(8).forEach(i => { const a = i / 8 * TAU + q[2] * .3; g.line(q[0], q[1], q[0] + 9.5 * Math.cos(a), q[1] + 9.5 * Math.sin(a), g.b, 2.5); }); g.circ(q[0], q[1], 6, g.b); });
+        s.w.forEach((w, i) => { const R = 22 + w.f * 4; g.path(range(25).map(k => { const a = k / 24 * TAU, r = R * (1 + .1 * Math.sin(a * 3 + t * 3 + i)) * (1 + .22 * Math.max(0, Math.cos(a - (w.a || 0)))); return [w.x + r * Math.cos(a), w.y + r * Math.sin(a)]; }), g.bg, 2, WHITE, true); [[-6, -3], [4, -6], [4, 5]].forEach(p => g.circ(w.x + p[0], w.y + p[1], 7, PURPLE)); });
+        g.text(s.g.length ? `${s.g.length} germs left, ${s.n} swallowed` : `All clear: ${s.n} swallowed`, 180, 238, { size: 18, w: 700 });
+      }, ctl: [{ btn: 'Let more germs in', fn: s => { if (s.g.length < 40) range(8).forEach(() => s.g.push([rnd(180, 335), rnd(28, 192), rnd(0, 6)])); } }] } },
+  { t: 'Antibodies', p: 'Each germ has markers on its surface, called antigens. Your body makes millions of antibodies, each fitting one shape. One that fits gets mass-produced, and flags the germs to be destroyed.',
+    f: 'one shape, one match', eg: '<b>Example:</b> flu keeps changing the shape of its markers. So last year’s antibodies may not fit, and there’s a new jab each year.',
+    v: { alt: 'Antibodies that attach to a germ only when their tips match its markers.',
+      init(s) { s.k = 0; },
+      draw(g, s, dt, t) {
+        const ok = s.g === s.a; s.k = clamp(s.k + (ok ? 1 : -1) * (dt || 1) * 1.5, 0, 1); const x = 180, y = 116, R = 38, tip = (sh, z, c) => { if (sh === 0) g.path([[-z, 0], [0, -z * 1.5], [z, 0]], null, 0, c, true); else if (sh === 1) g.rect(-z, -z * 1.5, z * 2, z * 1.5, c); else { g.c.beginPath(); g.c.arc(0, 0, z, Math.PI, 0); g.ink_(c); } };
+        range(6).forEach(i => { const a = i / 6 * TAU + Math.PI / 6; g.at(x + (R + 9) * Math.cos(a), y + (R + 9) * Math.sin(a), a + Math.PI / 2, () => { g.line(0, 12, 0, 0, g.b, 7); tip(s.g, 8, g.b); }); }); g.circ(x, y, R, g.b); g.text('germ', x, y, { size: 16, col: g.bg, w: 700 });
+        range(6).forEach(i => { const a = i / 6 * TAU + Math.PI / 6, e = ease(s.k), d = R + 9 + lerp(36 + Math.sin(t * 2 + i) * 5, ok || e > 0 ? 15 : 36, e); g.at(x + d * Math.cos(a) , y + d * Math.sin(a) * (1 - .1 * (1 - e)), a - Math.PI / 2 + (1 - e) * Math.sin(t + i) * .25, () => { g.line(0, 4, 0, 24, g.a, 6); g.path([[-11, -12], [-11, -2], [0, 6], [11, -2], [11, -12]], g.a, 6); g.at(0, 2, 0, () => tip(s.a, 7, WHITE)); }); });
+        g.text(ok ? 'It fits: germ neutralised' : 'Wrong shape: it can’t attach', 180, 238, { big: 1, size: 27, col: ok ? g.b : g.a });
+      }, ctl: [{ k: 'g', label: 'Germ', show: 1, opts: ['Pointed', 'Square', 'Round'], val: 0 }, { k: 'a', label: 'Antibody', show: 1, opts: ['Pointed', 'Square', 'Round'], val: 2 }] } },
+  { t: 'Memory and vaccines', p: 'The first time, making the right antibody takes days, and you’re ill while you wait. Afterwards, memory cells stay on guard. A vaccine gives you that memory without the illness.',
+    f: 'first time slow, next time fast', eg: '<b>Example:</b> vaccination wiped out smallpox, which killed around 300 million people in the 20th century.',
+    v: { alt: 'Germ and antibody levels after infection, with and without a vaccine.',
+      init(s) { s.t = 0; },
+      draw(g, s, dt) {
+        s.t += dt * 3.2; if (s.t > 24) s.t = 0; const T = dt || s.t ? Math.min(s.t, 20) : 20, A = g.axes([30, 30, 336, 196], [0, 20, 0, 100], { grid: [5, 25] }), ab = s.v ? x => 12 + 84 * ease((x - 1) / 4) : x => 78 * ease((x - 6) / 7), ge = s.v ? x => 24 * Math.exp(-(((x - 2.4) / 1.5) ** 2)) : x => 88 * Math.exp(-(((x - 8) / 3.1) ** 2));
+        g.line(30, A.Y(45), 336, A.Y(45), g.ink, 2, [6, 6]); g.text('you feel ill above here', 332, A.Y(45) - 10, { al: 'right', size: 12.5 }); A.plot(ge, g.a, 5, 0, Math.max(.01, T)); A.plot(ab, g.b, 5, 0, Math.max(.01, T)); g.circ(A.X(T), A.Y(ge(T)), 6, g.a, g.ink, 2); g.circ(A.X(T), A.Y(ab(T)), 6, g.b, g.ink, 2);
+        g.line(34, 15, 54, 15, g.a, 5); g.text('germs', 60, 15, { al: 'left' }); g.line(124, 15, 144, 15, g.b, 5); g.text('antibodies', 150, 15, { al: 'left' }); [5, 10, 15, 20].forEach(d => g.text(d, A.X(d), 209, { size: 13 })); g.text('days since catching it', 336, 225, { al: 'right', size: 13 }); g.text(s.v ? 'Dealt with before you notice' : 'Ill for several days', 20, 247, { al: 'left', big: 1, size: 27, col: s.v ? g.b : g.a });
+      }, ctl: [{ k: 'v', label: 'Vaccinated?', opts: ['Never met it', 'Vaccinated'], val: 0, on: s => { s.t = 0; } }] } }],
+  q: { q: 'How does a vaccine stop you getting ill later on?', o: ['It leaves memory cells ready to respond', 'It kills germs in your blood for years', 'It makes your skin harder to get through', 'It works like an antibiotic'], why: 'A vaccine shows your immune system a harmless version, so the right antibodies can be made within days, not weeks, if the real thing turns up.' } },
+
+{ id: 'nerves', name: 'Nervous system', cards: [
+  { t: 'Nervous system', p: 'Nerve cells carry messages as electrical pulses. A nerve either fires or it doesn’t, like a bit. A fatty coating called myelin lets the pulse leap from gap to gap, making it far quicker.',
+    f: 'up to about 100 m/s', eg: '<b>Example:</b> stub your toe and the touch reaches your brain first. Dull pain uses slow, uncoated nerves, so it arrives a second or so later.',
+    v: { alt: 'An electrical pulse travelling along two nerve cells, one coated and one bare.',
+      init(s) { s.x = 0; },
+      draw(g, s, dt, t) {
+        s.x += dt * .55; if (s.x > 3.4) s.x = 0;
+        [[66, 1, 'With myelin'], [172, 0, 'Without']].forEach(([y, m, l]) => { const k = m ? s.x * 3.2 : s.x * .36, hot = k > 0 && k < 1; g.text(l, 348, y - 36, { al: 'right', size: 15 }); g.text(m ? 'up to 100 m/s' : 'about 1 m/s', 348, y + 36, { al: 'right', size: 15, col: g.a, w: 700 });
+          [[-26, -20], [-32, 2], [-22, 24], [6, -32], [4, 33]].forEach(p => { g.line(44, y, 44 + p[0], y + p[1], g.b, 5); g.line(44 + p[0] * .7, y + p[1] * .7, 44 + p[0] * 1.1 + 5, y + p[1] * .8 - 5, g.b, 3); }); g.line(44, y, 318, y, g.b, 7); [-12, 0, 12].forEach(o => { g.line(318, y, 338, y + o, g.b, 4); g.circ(340, y + o, 4.5, g.b); }); g.circ(44, y, 19, g.b); g.circ(44, y, 8, g.bg);
+          if (m) range(5).forEach(i => g.rect(74 + i * 48, y - 11, 40, 22, WHITE, null, 0, 9)); if (hot) { const q = m ? Math.floor(k * 6) / 6 + ease((k * 6 % 1 - .5) * 2) / 6 : k, X = 70 + q * 248; g.fade(.35, () => g.circ(X, y, 21, '#ffe14d')); g.circ(X, y, 10, '#ffe14d', g.bg, 2); } });
+        g.text('Same pulse, slowed down so you can see it', 180, 246, { size: 14 });
+      }, ctl: [{ btn: 'Fire again', fn: s => { s.x = 0; } }] } },
+  { t: 'Crossing the gap', p: 'Nerve cells don’t quite touch. At each gap, or synapse, the pulse releases chemicals that drift across and dock on the other side. If enough dock, the next cell fires.',
+    f: 'electrical → chemical → electrical', eg: '<b>Example:</b> caffeine works here. It sits in the docks meant for a chemical that makes you sleepy, and blocks it.',
+    v: { alt: 'Chemicals released across a synapse, docking on the next nerve cell.',
+      init(s) { s.t = 0; s.p = []; s.f = 0; },
+      draw(g, s, dt, t) {
+        s.t += dt; if (s.t > 4) { s.t = 0; s.p = []; s.f = 0; } const n = s.n * 2, need = 8; if (s.t > .8 && !s.p.length) s.p = range(n).map(i => ({ x: 112 + rnd(0, 6), y: rnd(56, 168), v: rnd(.6, 1), d: 48 + (i * 7 % 10) * 14, u: 0 }));
+        g.path([[-10, 92], [64, 92], [92, 40], [122, 40], [122, 184], [92, 184], [64, 132], [-10, 132]], null, 0, g.b, true); g.path([[370, 92], [292, 92], [264, 40], [234, 40], [234, 184], [264, 184], [292, 132], [370, 132]], null, 0, s.f ? '#ffe14d' : g.a, true); range(10).forEach(i => { const y = 48 + i * 14; g.path([[226, y - 4], [232, y - 4], [232, y + 4], [226, y + 4]], g.ink, 2.5); });
+        if (s.t < .8) { const X = s.t / .8 * 100; g.fade(.4, () => g.circ(X, 112, 20, '#ffe14d')); g.circ(X, 112, 10, '#ffe14d'); } range(7).forEach(i => g.circ(100 + (i % 2) * 9, 56 + i * 18, 6, g.bg, WHITE, 1.5)); let k = 0;
+        s.p.forEach((p, i) => { p.u = Math.min(1, p.u + dt * p.v * 1.1); const dock = i < 10; const x = lerp(p.x, dock ? 226 : 218, p.u) - (!dock && p.u === 1 ? 10 + Math.sin(t * 3 + i) * 6 : 0), y = lerp(p.y, dock ? 48 + (i * 7 % 10) * 14 : p.y, ease(p.u)) + Math.sin(t * 9 + i * 3) * 3 * (1 - p.u); k += dock && p.u === 1; g.circ(x, y, 4.5, '#ffc24d'); }); if (k >= need) s.f = 1;
+        g.text(s.f ? 'Fires!' : `${k} docked, needs ${need}`, 180, 216, { big: 1, size: 32, col: s.f ? '#ffe14d' : g.ink }); g.text('nerve cell 1', 40, 27, { al: 'left', size: 13 }); g.text('nerve cell 2', 320, 27, { al: 'right', size: 13 }); g.text('gap: about 20 millionths of a millimetre', 180, 247, { size: 13.5 });
+      }, ctl: [{ k: 'n', label: 'Signal strength', min: 1, max: 7, val: 5, on: s => { s.t = .5; s.p = []; s.f = 0; } }] } },
+  { t: 'Test your reactions', p: 'Light hits your eye, the signal goes to your brain, your brain decides, and a message runs down to your finger. About a quarter of a second, start to finish. A reflex skips the brain, so it’s quicker.',
+    f: 'eye → brain → finger', eg: '<b>Example:</b> at 30 mph, a car covers over 3 metres before an alert driver even starts to react. Most take far longer.',
+    v: { alt: 'A reaction timer. Press when the circle turns yellow.',
+      init(s) { s.m = 0; s.ms = 0; s.h = []; s.hit = () => { const n = performance.now(); if (s.m === 0 || s.m === 3 || s.m === 4) { s.m = 1; s.at = n + rnd(1200, 3600); } else if (s.m === 1) s.m = 4; else if (s.m === 2) { s.ms = Math.round(n - s.at); s.h.push(s.ms); s.m = 3; } }; },
+      tap(s) { s.hit(); },
+      draw(g, s) {
+        if (s.m === 1 && performance.now() >= s.at) { s.m = 2; s.at = performance.now(); } const hot = s.m === 2; g.circ(180, 96, 82, hot ? '#ffe14d' : s.m === 1 ? g.tone : g.b, g.ink, 5);
+        const c = s.m === 1 ? g.ink : g.bg; if (s.m === 3) { g.text(s.ms, 180, 88, { big: 1, size: 64, col: c }); g.text('milliseconds', 180, 124, { size: 15, col: c }); } else g.text(['Start', 'Wait…', 'Tap!', '', 'Too soon'][s.m], 180, 97, { big: 1, size: 42, col: c });
+        g.text(s.m === 3 ? `At 30 mph you’d have travelled ${fx(s.ms * .01341)} m` : s.m === 1 ? 'Tap as soon as it turns yellow' : s.m === 2 ? '' : 'Tap the circle to start', 180, 206, { size: 16, w: 700 }); if (s.h.length) g.text(`Best ${Math.min(...s.h)} ms, average ${Math.round(s.h.reduce((a, b) => a + b) / s.h.length)} ms over ${s.h.length}`, 180, 238, { size: 15 });
+      }, ctl: [{ btn: 'Start / tap', fn: s => s.hit() }] } }],
+  q: { q: 'How does a signal get from one nerve cell to the next?', o: ['Chemicals drift across a tiny gap', 'A spark jumps across', 'The cells are fused together', 'Blood carries it across'], why: 'The pulse is electrical inside each cell, but it crosses the synapse as chemicals called neurotransmitters.' } },
 ] });

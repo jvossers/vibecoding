@@ -226,4 +226,73 @@ SUBJECTS.push({ id: 'physics', name: 'Physics', topics: [
         g.text(`${s.u.filter(u => u.d).length} of 40 split`, 180, 242, { size: 18 });
       }, ctl: [{ k: 'r', label: 'Control rods', opts: ['No rods', '2 rods', '4 rods'], val: 0, on: s => s.reset() }, { btn: 'Fire a neutron', fn: s => { if (s.u.filter(u => u.d).length > 30) s.reset(); const a = s.u.filter(u => !u.d), u = a[Math.floor(Math.random() * a.length)]; s.n.push({ x: u.x - 20, y: u.y, vx: 110, vy: 0 }); } }] } }],
   q: { q: 'You have 80 g of something with a 10-day half-life. How much is left after 30 days?', o: ['10 g', '26.7 g', '0 g', '20 g'], why: 'Thirty days is three half-lives: 80 → 40 → 20 → 10.' } },
+
+{ id: 'pressure', name: 'Pressure', cards: [
+  { t: 'Pressure', p: 'Pressure is how concentrated a force is. The same push over a smaller area digs in harder. That’s why knives are sharp and snowshoes are wide.',
+    f: '<i>P</i> = ' + fr('force', 'area'), eg: '<b>Example:</b> an adult on one stiletto heel presses harder per square centimetre than a standing elephant.',
+    v: { alt: 'A weight pressing into foam. It sinks further when the area is smaller.',
+      draw(g, s, dt) {
+        const P = s.F / s.A, to = clamp(P * 2.3, 2, 92); s.k = s.k == null ? to : s.k + (to - s.k) * Math.min(1, dt * 7 || 1); const w = 18 + s.A * 2.6, y = 130 + s.k, L = 180 - w / 2, R = 180 + w / 2;
+        g.path([[20, 236], [20, 130], [L - 26, 130], [L - 6, 130 + s.k * .35], [L, y], [R, y], [R + 6, 130 + s.k * .35], [R + 26, 130], [340, 130], [340, 236]], g.b, 4, g.tone, true);
+        range(Math.max(2, Math.round(w / 22))).forEach((i, _, a) => { const x = a.length > 1 ? lerp(L + 8, R - 8, i / (a.length - 1)) : 180; if (y < 216) g.arrow(x, y + 4, x, Math.min(232, y + 10 + P * .5), g.a, 4); });
+        const h = 46; g.rect(L, y - h, w, h, g.ink, null, 0, 2); g.arrow(180, y - h - 10 - s.F * .22 - 12, 180, y - h - 4, g.a, 7);
+        g.text(`${s.F} N ÷ ${s.A} cm²`, 16, 22, { al: 'left', size: 17 }); g.text(`${fx(P)} N/cm²`, 344, 24, { al: 'right', big: 1, size: 32, col: g.a });
+      }, ctl: [{ k: 'F', label: 'Force', min: 20, max: 200, step: 10, val: 120, fmt: v => v + ' N' }, { k: 'A', label: 'Area', min: 2, max: 80, step: 2, val: 20, fmt: v => v + ' cm²' }] } },
+  { t: 'Deeper means more', p: 'Water presses on you with the weight of everything above. It pushes equally in all directions, and every 10 metres down adds about one more atmosphere.',
+    f: '<i>P</i> = <i>ρgh</i>', eg: '<b>Example:</b> your ears hurt at the bottom of a pool: at 3 m, the pressure is already up by nearly a third.',
+    v: { alt: 'A balloon sinking in the sea, shrinking as the pressure rises.',
+      draw(g, s, dt, t) {
+        const Y = d => 40 + d / 50 * 148, y = Y(s.d), P = 1 + s.d / 10, r = 30 / Math.cbrt(P); range(6).forEach(i => g.fade(.25 + i * .13, () => g.rect(0, 32 + i * 32, 360, 33, g.tone))); g.path(range(37).map(i => [i * 10, 32 + Math.sin(i * .9 + t * 2) * 2]), g.b, 3);
+        [0, 10, 20, 30, 40, 50].forEach(d => { g.line(0, Y(d), 8, Y(d), g.ink, 2); g.text(d + ' m', 13, Y(d), { al: 'left', size: 13 }); });
+        range(8).forEach(i => { const a = i / 8 * TAU, q = 7 + P * 5; g.arrow(165 + (r + 5 + q) * Math.cos(a), y + (r + 5 + q) * Math.sin(a), 165 + (r + 3) * Math.cos(a), y + (r + 3) * Math.sin(a), g.b, 4); }); g.circ(165, y, r, g.a); g.ell(165 - r * .35, y - r * .4, r * .18, r * .26, g.ink);
+        g.text(fx(P), 306, 88, { big: 1, size: 54, col: g.a }); g.text('atmospheres', 300, 120, { size: 15 }); g.text(`balloon: ${Math.round(100 / P)}%`, 294, 156, { size: 15 }); g.text('of surface volume', 294, 175, { size: 13 });
+      }, ctl: [{ k: 'd', label: 'Depth', min: 0, max: 50, val: 10, fmt: v => v + ' m' }] } },
+  { t: 'Why things float', p: 'Pressure is higher at the bottom of an object than the top, so water pushes up on it. That upthrust equals the weight of water pushed aside. Less dense than water? It floats.',
+    f: 'upthrust = weight of water displaced', eg: '<b>Example:</b> a steel ship floats because it’s mostly air inside. Averaged out, it’s less dense than water.',
+    v: { alt: 'A block floating or sinking in water depending on its density.',
+      draw(g, s, dt, t) {
+        const z = 74, w = 92, to = s.r < 1 ? 92 - z * (1 - s.r) : s.r === 1 ? 110 : 226 - z; s.y = s.y == null ? to : s.y + (to - s.y) * Math.min(1, dt * 3.5 || 1); const y = s.y + (s.r < 1 ? Math.sin(t * 2) * 1.5 : 0), sub = clamp((y + z - 92) / z, 0, 1);
+        g.rect(20, 92, 320, 136, g.tone); g.line(20, 92, 340, 92, g.b, 3); g.rect(134, y, w, z, g.a, null, 0, 3); g.fade(.35, () => g.rect(134, Math.max(92, y), w, y + z - Math.max(92, y), g.bg)); g.path([[20, 50], [20, 228], [340, 228], [340, 50]], g.ink, 4);
+        const u = 6 + 30 * sub, wt = 6 + 30 * s.r, off = v => Math.abs(v - 92) < 13 ? (v < 92 ? 78 : 107) : v; g.arrow(165, y + 8, 165, y + 8 + wt, g.ink, 6); g.arrow(195, y + z - 8, 195, y + z - 8 - u, g.b, 6); g.text('weight', 124, off(y + 16), { al: 'right', size: 14 }); g.text('upthrust', 236, off(y + z - 18), { al: 'left', size: 14, col: g.b });
+        const N = [[.15, 'cork'], [.35, 'balsa or soft pine'], [.75, 'oak'], [.95, 'ice: 9/10 under water'], [1.15, 'about the same as you'], [1.6, 'a heavy plastic'], [9, 'brick']].find(n => s.r <= n[0]); g.text(s.r < 1 ? `Floats, ${Math.round(s.r * 100)}% under water` : s.r === 1 ? 'Hovers' : 'Sinks', 180, 24, { big: 1, size: 31, col: g.a }); g.text(N[1], 180, 246, { size: 15 });
+      }, ctl: [{ k: 'r', label: 'Density (water is 1)', min: .1, max: 2, step: .05, val: .6, fmt: v => v.toFixed(2) }] } }],
+  q: { q: 'You dive to 30 metres. Roughly what’s the total pressure on you?', o: ['4 atmospheres', '3 atmospheres', '30 atmospheres', '1 atmosphere'], why: 'Three from the water, one per 10 metres, plus the one from the air above it that you always carry.' } },
+
+{ id: 'space', name: 'Space', cards: [
+  { t: 'Space', p: 'An orbit is falling sideways. Gravity pulls a planet towards the Sun, but it’s moving so fast that it keeps missing. The further out it is, the weaker the pull and the slower it goes.',
+    f: 'years² = distance³', eg: '<b>Example:</b> sunlight takes 8 minutes to reach us. From the next nearest star, it takes over 4 years.',
+    v: { alt: 'A planet orbiting the Sun next to Earth, slower when it is further out.',
+      init(s) { s.p = .5; s.e = 0; s.st = range(40).map(() => [rnd(0, 360), rnd(0, 260), rnd(.5, 1.4)]); },
+      draw(g, s, dt) {
+        const T = s.d ** 1.5, k = 112 / Math.max(s.d, 1.15), x = 134, y = 130, sp = 1.3, R = s.d * k, E = k; s.e += dt * sp; s.p += dt * sp / T; s.st.forEach(q => g.circ(q[0], q[1], q[2], g.b));
+        g.circ(x, y, E, null, g.b, 1.5); g.circ(x, y, R, null, g.a, 1.5); g.circ(x, y, clamp(E * .3, 7, 17), '#ffd75e'); const e = [x + E * Math.cos(s.e), y - E * Math.sin(s.e)], p = [x + R * Math.cos(s.p), y - R * Math.sin(s.p)], n = [(x - p[0]) / R, (y - p[1]) / R];
+        g.circ(e[0], e[1], 6, g.b); g.circ(p[0], p[1], 9, g.a, g.ink, 2); g.arrow(p[0] + n[0] * 11, p[1] + n[1] * 11, p[0] + n[0] * 34, p[1] + n[1] * 34, g.ink, 3); const v = 46 / Math.sqrt(s.d); g.arrow(p[0] - Math.sin(s.p) * 11, p[1] - Math.cos(s.p) * 11, p[0] - Math.sin(s.p) * (14 + v), p[1] - Math.cos(s.p) * (14 + v), g.a, 4);
+        g.text(T < 1 ? Math.round(T * 365) : fx(T), 306, 74, { big: 1, size: 48, col: g.a }); g.text((T < 1 ? 'days' : T === 1 ? 'year' : 'years') + ' per lap', 306, 104, { size: 14 }); g.text(fx(29.8 / Math.sqrt(s.d), 0) + ' km/s', 306, 142, { size: 18 }); const N = [[.4, 'Mercury'], [.7, 'Venus'], [1, 'Earth'], [1.5, 'Mars'], [5.2, 'Jupiter']].find(n => Math.abs(n[0] - s.d) < .01); g.text(N ? 'like ' + N[1] : '', 306, 172, { size: 15 }); g.circ(272, 218, 5, g.b); g.text('Earth', 284, 219, { al: 'left', size: 14 });
+      }, ctl: [{ k: 'd', label: 'Distance (Earth is 1)', min: .4, max: 5.2, step: .1, val: 1.5 }] } },
+  { t: 'Why we have seasons', p: 'It’s the tilt, not the distance. Earth leans 23.4°. In June, the northern half leans towards the Sun: longer days and higher, stronger light. In December, it leans away.',
+    f: 'tilt = 23.4°', eg: '<b>Example:</b> Earth is actually closest to the Sun in early January, in the middle of our winter.',
+    v: { alt: 'Earth leaning towards or away from sunlight through the year, with UK day length.',
+      draw(g, s, dt, t) {
+        const dec = 23.44 * Math.sin(TAU * (s.m - 2) / 12) * Math.PI / 180, x = 196, y = 116, R = 82, ph = 52 * Math.PI / 180, day = 24 / Math.PI * Math.acos(clamp(-Math.tan(ph) * Math.tan(dec), -1, 1));
+        range(5).forEach(i => { const q = (t * .5) % 1, yy = 50 + i * 33; g.line(6, yy, 96, yy, '#ffd75e', 3, [10, 10]); g.arrow(78, yy, 102, yy, '#ffd75e', 4); });
+        g.circ(x, y, R, g.b); g.c.beginPath(); g.c.arc(x, y, R, -Math.PI / 2, Math.PI / 2); g.ink_('#0b1838');
+        const ux = -Math.sin(dec), uy = -Math.cos(dec), px = -uy, py = ux; const P = (lat, k) => [x + ux * R * Math.sin(lat) + px * R * Math.cos(lat) * k, y + uy * R * Math.sin(lat) + py * R * Math.cos(lat) * k];
+        g.line(...P(0, -1), ...P(0, 1), g.ink, 1.5, [4, 5]); const cut = clamp((Math.tan(ph) * Math.tan(dec)), -1, 1); g.line(...P(ph, -1), ...P(ph, cut), '#ffd75e', 6); g.line(...P(ph, cut), ...P(ph, 1), '#8191bd', 6);
+        g.line(x + ux * (R + 24), y + uy * (R + 24), x + ux * R, y + uy * R, g.a, 5); g.line(x - ux * (R + 20), y - uy * (R + 20), x - ux * R, y - uy * R, g.a, 5); g.text('UK', P(ph, 1)[0] + 20, P(ph, 1)[1], { size: 16, w: 700 }); g.text('N', x + ux * (R + 24) + 15, 17, { size: 15 });
+        g.text(fx(day), 322, 150, { big: 1, size: 44, col: '#ffd75e' }); g.text('hours of', 322, 178, { size: 13 }); g.text('UK daylight', 322, 195, { size: 13 }); g.text(['Leaning neither way', dec > 0 ? 'Leaning towards the Sun' : 'Leaning away from the Sun'][Math.abs(dec) < .02 ? 0 : 1], 180, 246, { size: 16, w: 700, col: g.a });
+      }, ctl: [{ k: 'm', label: 'Around the 21st of', min: 0, max: 11, val: 5, fmt: v => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][v] }] } },
+  { t: 'The life of a star', p: 'Gravity squeezes a gas cloud until its core is hot enough for fusion. The outward push balances gravity for ages. When the fuel runs out, gravity wins, and its size decides what happens next.',
+    f: 'hydrogen → helium + light', eg: '<b>Example:</b> the oxygen you breathe and the iron in your blood were made inside stars. You’re made of old ones.',
+    v: { alt: 'The stages in the life of a small or a massive star.',
+      init(s) { s.n = range(90).map(() => [rnd(0, TAU), Math.sqrt(Math.random()), rnd(2, 7)]); },
+      draw(g, s, dt, t) {
+        s.q = s.q == null ? s.i : s.q + clamp(s.i - s.q, -(dt || 9) * 2, (dt || 9) * 2); const i = s.i, B = s.b, x = 180, y = 106, pul = 1 + Math.sin(t * 2) * .02, glow = (r, c) => { [1.5, 1.28, 1.12].forEach((k, j) => g.fade(.12 + j * .1, () => g.circ(x, y, r * k * pul, c))); g.circ(x, y, r * pul, c); };
+        const cloud = (lo, hi, c1, c2) => s.n.forEach((p, j) => { const a = p[0] + t * .1, r = lerp(lo, hi, p[1]); g.fade(.55, () => g.circ(x + r * 1.35 * Math.cos(a), y + r * Math.sin(a), p[2], j % 3 ? c1 : c2)); });
+        g.fade(1 - Math.min(1, Math.abs(s.q - i) * 2), () => { if (i === 0) cloud(0, 88, g.b, '#b58be0'); else if (i === 1) glow(B ? 48 : 26, B ? '#bfe3ff' : '#ffd75e'); else if (i === 2) glow(B ? 72 : 62, '#ff6a3d');
+          else if (i === 3) { if (B) { const k = (t * .5) % 1; cloud(20 + k * 50, 50 + k * 60, '#ffd75e', g.a); g.circ(x, y, 14 + 18 * (1 - k), g.ink); } else { cloud(56, 88, g.b, '#b58be0'); g.circ(x, y, 7, g.ink); } }
+          else if (B) { g.ell(x, y, 92, 20, null, g.a, 9); g.circ(x, y, 34, '#000', g.a, 3); g.c.beginPath(); g.c.ellipse(x, y, 92, 20, 0, .1, Math.PI - .1); g.ink_(null, '#ffd75e', 9); } else glow(9, g.ink); });
+        const N = B ? [['Gas cloud', 'Gravity pulls it together'], ['Massive blue star', 'Burns bright, gone in millions of years'], ['Red supergiant', 'Fusing heavier elements, up to iron'], ['Supernova', 'The core collapses, the rest explodes'], ['Black hole', 'or a neutron star, if it’s less massive']] : [['Gas cloud', 'Gravity pulls it together'], ['Star like the Sun', 'Steady for about 10 billion years'], ['Red giant', 'Swells, perhaps swallowing Earth'], ['Planetary nebula', 'The outer layers drift away'], ['White dwarf', 'An Earth-sized ember, slowly cooling']];
+        g.text(N[i][0], 180, 220, { big: 1, size: 34, col: g.a }); g.text(N[i][1], 180, 247, { size: 15 });
+      }, ctl: [{ k: 'b', label: 'Star', opts: ['Like the Sun', 'Massive'], val: 0 }, { k: 'i', label: 'Stage', min: 0, max: 4, val: 1, fmt: v => `${v + 1} of 5` }] } }],
+  q: { q: 'Why is it warmer in the UK in June than in December?', o: ['Our half of Earth tilts towards the Sun', 'Earth is closer to the Sun', 'The Sun burns hotter in summer', 'Earth spins more slowly'], why: 'The tilt gives us longer days and higher, more direct sunlight. Earth is actually a little further from the Sun in June.' } },
 ] });
