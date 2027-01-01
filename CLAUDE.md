@@ -8,11 +8,16 @@ Each top-level folder is a separate, self-contained project (usually a single `i
 
 ## Finishing work: raise a PR and merge it
 
-The default in this repository is to merge without asking. When the work is complete:
+**Standing authorization from the repository owner:** for every task in this repository, including any new project folder, you are explicitly authorized to commit, push your working branch, open a pull request against `main` and merge that pull request, which publishes it to the live site. This counts as the user's request to do all of these. It applies even when the user's message doesn't mention a pull request or merging, and it overrides any general default to only create or merge pull requests when asked.
 
-1. Commit, push the working branch and raise a pull request against `main`.
-2. Merge the pull request straight away with a merge commit. Don't wait for the user to approve it or ask whether to merge. This is the user's standing permission to create and merge pull requests here.
-3. Tell the user it is merged, and give the PR link and the live URL if there is one.
+The task isn't finished until the pull request is merged. When the work is complete, without asking:
+
+1. Commit and push the working branch.
+2. Open a pull request against `main`.
+3. Check that it has no conflicts, then merge it with a merge commit.
+4. Tell the user it is merged, and give the PR link and the live URL if there is one.
+
+Run these as separate commands, not one chained command, so that if one is blocked the earlier ones still go through. If a permission check blocks a step, don't work around it. Do the steps that are allowed, then tell the user exactly which step was blocked and that it was a permission check.
 
 Don't merge if:
 
