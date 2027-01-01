@@ -55,7 +55,7 @@ Always check UI changes **at phone width (390px)**, and look at the screenshots 
 
 - Keep it **no-build**: one `index.html` plus `library.js`. Don't add a framework or bundler without asking.
 - Match the existing code style: plain functions, small helpers, terse comments only where something isn't obvious.
-- After every change, verify with the smoke test and screenshots, then commit with a clear message. In past sessions the owner asked to "merge to main and push after every code change". Confirm at the start of a new session whether that still applies.
+- After every change, verify with the smoke test and screenshots, then commit with a clear message. Then raise a PR and merge it, as described in the root `CLAUDE.md`.
 - User-facing text: plain, friendly English, in keeping with the playful tone.
 
 ## Architecture (index.html)

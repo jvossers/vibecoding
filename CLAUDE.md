@@ -6,6 +6,23 @@ Guidance for AI agents (Claude Code and others) working anywhere in this reposit
 
 Each top-level folder is a separate, self-contained project (usually a single `index.html`, no build step). The repo is served by GitHub Pages at https://labs.vossers.com/, so `foo/index.html` is live at `https://labs.vossers.com/foo/`. Many folders have their own `CLAUDE.md` with project-specific guidance.
 
+## Finishing work: raise a PR and merge it
+
+The default in this repository is to merge without asking. When the work is complete:
+
+1. Commit, push the working branch and raise a pull request against `main`.
+2. Merge the pull request straight away with a merge commit. Don't wait for the user to approve it or ask whether to merge. This is the user's standing permission to create and merge pull requests here.
+3. Tell the user it is merged, and give the PR link and the live URL if there is one.
+
+Don't merge if:
+
+- the user said not to for this task, or asked for a draft or to review it first;
+- the work is unfinished, or its tests or checks are failing;
+- the PR has conflicts you can't resolve with confidence;
+- the PR isn't one you raised for this task.
+
+In those cases leave the PR open and say why. Merging to `main` publishes to the live site, so check the work before raising the PR.
+
 ## Landing page (`index.html` at the root)
 
 The root `index.html` lists the projects. It is **generated**, so never edit it by hand.
