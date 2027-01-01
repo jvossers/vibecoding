@@ -212,4 +212,69 @@ SUBJECTS.push({ id: 'chemistry', name: 'Chemistry', topics: [
         const n = s.p.filter(p => p.b).length; g.text(`A: ${60 - n}`, 90, 20, { big: 1, size: 32, col: g.a }); g.text(`B: ${n}`, 270, 20, { big: 1, size: 32, col: g.b }); g.rect(12, 204, 336 * (60 - n) / 60, 18, g.a); g.rect(12 + 336 * (60 - n) / 60, 204, 336 * n / 60, 18, g.b); g.text(`Settles near ${Math.round(60 * s.f / 100)} on the right, but never stops swapping`, 180, 244, { size: 13.5 });
       }, ctl: [{ k: 'f', label: 'Conditions favour', min: 10, max: 90, step: 10, val: 50, fmt: v => v < 50 ? 'A' : v > 50 ? 'B' : 'neither' }] } }],
   q: { q: 'How does a catalyst speed up a reaction?', o: ['It lowers the activation energy', 'It heats the particles up', 'It adds extra energy', 'It increases the concentration'], why: 'It opens an easier route, so more collisions have enough energy. And it’s still there at the end.' } },
+
+{ id: 'carbon', name: 'Carbon chemistry', cards: [
+  { t: 'Carbon chemistry', p: 'Carbon makes four bonds, including with itself, so it can build chains, rings and huge molecules. Crude oil is a mix of simple hydrogen and carbon chains. Longer chains are stickier, so they boil at higher temperatures.',
+    f: 'C<sub><i>n</i></sub>H<sub>2<i>n</i>+2</sub>', eg: '<b>Example:</b> oil refineries use those boiling points to separate gas, petrol, diesel and tar.',
+    v: { alt: 'A chain of carbon atoms with hydrogens, from methane to octane.',
+      draw(g, s, dt, t) {
+        const n = s.n, d = Math.min(44, 300 / (n + 1)), x0 = 180 - (n - 1) * d / 2, r = Math.min(14, d * .36), h = r * .72, y = 112, D = [['Methane', -162, 'natural gas'], ['Ethane', -89, 'making plastics'], ['Propane', -42, 'gas bottles'], ['Butane', -1, 'lighters, camping gas'], ['Pentane', 36, 'solvents'], ['Hexane', 69, 'glues, extracting oils'], ['Heptane', 98, 'petrol'], ['Octane', 126, 'petrol']][n - 1], w = i => Math.sin(t * 2 + i) * 2;
+        range(n).forEach(i => { const x = x0 + i * d; g.line(x, y - 40, x, y + 40, g.ink, 3); if (i) g.line(x - d, y, x, y, g.ink, 3); }); g.line(x0 - d * .9, y, x0, y, g.ink, 3); g.line(x0 + (n - 1) * d, y, x0 + (n - .1) * d, y, g.ink, 3);
+        const A = (x, y, l, R, c, k) => { g.circ(x, y, R, c, g.ink, 2); g.text(l, x, y + 1, { size: R * 1.1, col: k, w: 700 }); }; A(x0 - d * .9, y, 'H', h, '#fff3df', g.ink); A(x0 + (n - .1) * d, y, 'H', h, '#fff3df', g.ink); range(n).forEach(i => { const x = x0 + i * d; A(x + w(i), y - 40, 'H', h, '#fff3df', g.ink); A(x - w(i), y + 40, 'H', h, '#fff3df', g.ink); A(x, y, 'C', r, g.b, '#fff3df'); });
+        const sb = v => v === 1 ? '' : String(v).replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]); g.text(`${D[0]}, C${sb(n)}H${sb(2 * n + 2)}`, 180, 28, { big: 1, size: 36, col: g.a }); g.text(`Boils at ${fx(D[1], 0)} °C: a ${D[1] < 20 ? 'gas' : 'liquid'} at room temperature`, 180, 198, { size: 15.5, w: 700 }); g.text('Used for: ' + D[2], 180, 226, { size: 15 });
+      }, ctl: [{ k: 'n', label: 'Carbon atoms', min: 1, max: 8, val: 3 }] } },
+  { t: 'Plastics are chains', p: 'Take a small molecule with a double bond between its carbons. Open that bond and each one can grab its neighbour. Do that thousands of times and you have a polymer: a plastic.',
+    f: '<i>n</i> ethene → poly(ethene)', eg: '<b>Example:</b> those strong carbon chains are why a carrier bag can last for centuries. Your DNA and hair are polymers too.',
+    v: { alt: 'Separate ethene molecules linking up into a polymer chain.',
+      draw(g, s, dt, t) {
+        s.q = s.q == null ? s.j : s.q + clamp(s.j - s.q, -(dt || 9) * 3, (dt || 9) * 3); const q = s.q, P = range(5).map(i => { const k = ease(i ? q - i + 1 : q > 0 ? q : 0); return { k, x: 44 + i * 68, y: lerp(118 + (i % 2 ? 24 : -24) + Math.sin(t * 1.5 + i * 2) * 5, 118, k), o: ease(q - (i ? i - 1 : 0)) }; });
+        P.forEach((p, i) => { if (i && p.k > .9) g.line(P[i - 1].x + 17, P[i - 1].y, p.x - 17, p.y, g.a, 6); }); if (q >= 1) { g.line(8, P[0].y, 27, P[0].y, g.a, 6, [5, 6]); if (q > 3.95) g.line(333, 118, 356, 118, g.a, 6, [5, 6]); }
+        P.forEach(p => { const a = p.x - 17, b = p.x + 17; if (p.o < .8) { g.line(a, p.y - 4, b, p.y - 4, g.ink, 4); g.line(a, p.y + 4, b, p.y + 4, g.a, 4); } else g.line(a, p.y, b, p.y, g.ink, 4); [a, b].forEach(x => { [-1, 1].forEach(k => { g.line(x, p.y, x, p.y + k * 29, g.ink, 3); g.circ(x, p.y + k * 29, 8, '#fff3df', g.ink, 2); }); g.circ(x, p.y, 11, g.b, g.ink, 2); g.text('C', x, p.y + 1, { size: 13, col: '#fff3df', w: 700 }); }); });
+        g.text(s.j ? `${s.j + 1} joined into a chain` : 'Separate ethene: a gas', 180, 28, { big: 1, size: 34, col: g.a }); g.text(s.j === 4 ? 'Keep going for thousands more: polythene' : 'Each double bond opens to make the next link', 180, 226, { size: 15 });
+      }, ctl: [{ k: 'j', label: 'Links made', min: 0, max: 4, val: 0 }] } },
+  { t: 'Burning fuel', p: 'Burning is a fast reaction with oxygen. Hydrocarbons turn into carbon dioxide and water, and release heat. If there’s too little oxygen, you get soot and poisonous carbon monoxide instead.',
+    f: 'CH₄ + 2O₂ → CO₂ + 2H₂O', eg: '<b>Example:</b> a gas hob should burn blue. A lazy yellow flame means it’s short of air, so get it checked.',
+    v: { alt: 'A gas flame that is blue with plenty of air and yellow with soot when air is short.',
+      init(s) { s.p = []; },
+      draw(g, s, dt, t) {
+        const o = s.o / 100, x = 120, f = (h, w, c, ph) => g.path([...range(21).map(i => { const u = i / 20; return [x - w * Math.sin(Math.PI * u ** .6) * (1 - u * .35) + Math.sin(t * 7 + u * 5 + ph) * 5 * u * (1.6 - o), 208 - h * u]; }), ...range(21).map(i => { const u = 1 - i / 20; return [x + w * Math.sin(Math.PI * u ** .6) * (1 - u * .35) + Math.sin(t * 7 + u * 5 + ph) * 5 * u * (1.6 - o), 208 - h * u]; })], null, 0, c, true), bl = o > .75;
+        f(bl ? 108 : 122, bl ? 32 : 40, bl ? '#2c6fc2' : '#f26b1d', 0); f(bl ? 62 : 84, bl ? 17 : 26, bl ? '#a9dcf5' : '#fff0a0', 1); g.rect(x - 26, 208, 52, 12, g.ink, null, 0, 3); g.rect(x - 11, 220, 22, 30, g.ink);
+        if (dt && Math.random() < dt * 2.6) { const w = Math.random(); s.p.push({ x: x + rnd(-12, 12), y: bl ? 92 : 78, v: rnd(-26, 30), a: 1, k: w < .45 ? 'H₂O' : bl ? 'CO₂' : o > .45 ? (w < .75 ? 'CO₂' : 'CO') : w < .75 ? 'CO' : '•' }); }
+        s.p = s.p.filter(p => { p.y -= 36 * dt; p.x += p.v * dt; p.a -= dt * .45; if (p.a > 0) g.fade(p.a * 1.6, () => { if (p.k === '•') g.circ(p.x, p.y, 5, g.ink); else { g.circ(p.x, p.y, 15, p.k === 'CO' ? g.a : p.k === 'CO₂' ? g.b : '#fff3df', g.ink, 1.5); g.text(p.k, p.x, p.y + 1, { size: 12, w: 700, col: p.k === 'H₂O' ? g.ink : '#fff3df' }); } }); return p.a > 0; });
+        g.text(bl ? 'Clean burn' : o > .45 ? 'Short of air' : 'Dangerous', 268, 74, { big: 1, size: 34, col: g.a }); (bl ? ['Carbon dioxide', 'Water', 'Most heat'] : ['Carbon monoxide', o > .45 ? 'Some CO₂, water' : 'Soot, water', 'Less heat']).forEach((l, i) => g.text(l, 268, 112 + i * 26, { size: 16 }));
+      }, ctl: [{ k: 'o', label: 'Air supply', min: 20, max: 100, step: 5, val: 100, fmt: v => v > 75 ? 'plenty' : v > 45 ? 'low' : 'very low' }] } }],
+  q: { q: 'Butane has 4 carbon atoms in a chain. How many hydrogen atoms does it have?', o: ['10', '8', '4', '12'], why: 'The pattern is 2n + 2, so 2 × 4 + 2 = 10. Two per carbon, plus one to cap each end.' } },
+
+{ id: 'batteries', name: 'Batteries & rust', cards: [
+  { t: 'Batteries & rust', p: 'Some metals give up electrons more easily than others. Put two different metals in a salty or acidic liquid, join them with a wire, and electrons flow from the keener one to the other. That’s a battery.',
+    f: 'Zn → Zn²⁺ + 2e⁻', eg: '<b>Example:</b> stick a zinc nail and a copper coin in a lemon and you get about 1 volt.',
+    v: { alt: 'Two metal strips in liquid joined by a wire, with electrons flowing through a bulb.',
+      draw(g, s, dt, t) {
+        const D = [['Magnesium', 'Mg', 2.71], ['Zinc', 'Zn', 1.1], ['Iron', 'Fe', .78], ['Copper', 'Cu', 0]][s.m], V = D[2], x1 = 92, x2 = 214; s.q = ((s.q || 0) + dt * V * 26) % 30; g.rect(40, 128, 226, 104, '#d6e6df'); g.path([[40, 96], [40, 234], [266, 234], [266, 96]], g.ink, 5);
+        const P = [[x1, 92], [x1, 44], [x2, 44], [x2, 92]]; g.path(P, g.ink, 4); g.fade(V / 3.2, () => g.circ(153, 44, 20 + V * 11, '#fff8c9')); g.circ(153, 44, 17, V ? '#ffe96b' : g.bg, g.ink, 3); g.line(142, 33, 164, 55, g.ink, 2.5); g.line(164, 33, 142, 55, g.ink, 2.5);
+        g.rect(x1 - 15, 88, 30, 124, s.m === 3 ? '#b5602c' : '#9aa3ad', g.ink, 3, 2); g.rect(x2 - 15, 88, 30, 124, '#b5602c', g.ink, 3, 2); g.text(D[1], x1, 108, { size: 17, w: 700, col: s.m === 3 ? '#fff3df' : g.ink }); g.text('Cu', x2, 108, { size: 17, w: 700, col: '#fff3df' });
+        if (V) { for (let d = s.q; d < 218; d += 30) { const p = d < 48 ? [x1, 92 - d] : d < 170 ? [x1 + d - 48, 44] : [x2, 44 + d - 170]; if (Math.abs(p[0] - 153) > 18) { g.circ(p[0], p[1], 7, g.b); g.line(p[0] - 3, p[1], p[0] + 3, p[1], '#fff3df', 2); } } range(3).forEach(i => { const k = (t * V * .22 + i / 3) % 1; g.fade(1 - k, () => { g.circ(x1 + 18 + k * 30, 142 + i * 28, 9, '#9aa3ad', g.ink, 1.5); g.text('2+', x1 + 18 + k * 30, 143 + i * 28, { size: 10 }); }); }); }
+        g.text(V.toFixed(2), 319, 106, { big: 1, size: 39, col: g.a }); g.text('volts', 319, 132, { size: 15 }); g.text(V ? `${D[0]} gives electrons, copper takes them` : 'Same metal both sides: nothing to drive it', 180, 250, { size: 14 });
+      }, ctl: [{ k: 'm', label: 'Metal on the left', opts: ['Magnesium', 'Zinc', 'Iron', 'Copper'], val: 1 }] } },
+  { t: 'Electrolysis', p: 'Run a battery backwards: push electricity in and force a reaction that wouldn’t happen by itself. Positive ions go to the negative electrode, and negative ions go to the positive one.',
+    f: '2H₂O → 2H₂ + O₂', eg: '<b>Example:</b> this is how we get aluminium from its ore, how jewellery is plated, and how green hydrogen is made.',
+    v: { alt: 'Water being split into hydrogen and oxygen in two tubes, twice as much hydrogen.',
+      init(s) { s.h = 0; s.b = []; },
+      draw(g, s, dt) {
+        s.h = Math.min(104, s.h + dt * s.I * .9); if (s.h >= 104 && dt) s.w = (s.w || 0) + dt; if (s.w > 2) { s.h = 0; s.w = 0; } const T = [[112, s.h, g.a], [232, s.h / 2, g.b]]; g.path([[46, 110], [46, 226], [298, 226], [298, 110]], g.ink, 5); g.rect(49, 130, 246, 94, '#cfe0dc');
+        T.forEach(([x, h, c], i) => { g.rect(x - 24, 34, 48, 156, '#cfe0dc'); g.fade(.55, () => g.rect(x - 24, 34, 48, h, c)); g.path([[x - 24, 192], [x - 24, 34], [x + 24, 34], [x + 24, 192]], g.ink, 4); g.rect(x - 5, 156, 10, 70, g.ink); g.text(i ? 'O₂' : 'H₂', x, 18, { size: 20, w: 700, col: c }); g.circ(x, 238, 13, c, g.ink, 2); g.text(i ? '+' : '−', x, 239, { size: 18, col: '#fff3df', w: 700 }); });
+        if (dt && s.h < 104) { if (Math.random() < dt * s.I * 3) s.b.push([112 + rnd(-13, 13), 190, 0]); if (Math.random() < dt * s.I * 1.5) s.b.push([232 + rnd(-13, 13), 190, 1]); } s.b = s.b.filter(b => { b[1] -= 70 * dt; g.circ(b[0], b[1], 4, '#fff3df', g.ink, 1.5); return b[1] > 38 + T[b[2]][1]; });
+        g.text('2 : 1', 330, 88, { big: 1, size: 32, col: g.a }); g.text('always', 330, 112, { size: 14 });
+      }, ctl: [{ k: 'I', label: 'Current', min: 0, max: 10, val: 5, fmt: v => v ? v : 'off' }] } },
+  { t: 'Rust and redox', p: 'Losing electrons is oxidation, gaining them is reduction, and they always happen together. Rust is iron being oxidised. It needs both water and oxygen, so keep either one out and it stops.',
+    f: 'OIL RIG', eg: '<b>OIL RIG</b> = Oxidation Is Loss, Reduction Is Gain. <b>Example:</b> a zinc coating protects steel because zinc gives up its electrons first.',
+    v: { alt: 'A nail that rusts over time depending on its conditions.',
+      init(s) { s.r = range(70).map(() => [rnd(0, 1), rnd(-1, 1), rnd(3, 8), rnd(0, 1)]); },
+      draw(g, s, dt, t) {
+        const k = [0, 1, .03, 0][s.c] * s.d / 30, x = 62, L = 236, y = 112; if (s.c === 1 || s.c === 3) { g.rect(20, 92, 320, 110, '#9cc3c8'); g.path(range(33).map(i => [20 + i * 10, 92 + Math.sin(i + t * 2) * 2]), g.b, 3); } if (s.c === 2) { g.rect(20, 92, 320, 110, '#9cc3c8'); g.rect(20, 78, 320, 15, '#f7e08a', g.ink, 1.5); g.text('oil keeps air out', 180, 86, { size: 12 }); } g.path([[20, 60], [20, 204], [340, 204], [340, 60]], g.ink, 4);
+        const Y = y + 32; g.path([[x - 8, Y - 24], [x + 6, Y - 24], [x + 6, Y - 9], [x + L - 24, Y - 9], [x + L, Y], [x + L - 24, Y + 9], [x + 6, Y + 9], [x + 6, Y + 24], [x - 8, Y + 24]], g.ink, 3, s.c === 3 ? '#dfe5ea' : '#9aa3ad', true);
+        s.r.forEach(r => { if (r[3] < k) g.circ(x + 8 + r[0] * (L - 30), Y + r[1] * 7, r[2] * (.5 + k * .5), r[3] > .5 * k ? '#a8481a' : '#7d2f10'); });
+        g.text(['Dry air: no rust', k > .6 ? 'Water and air: badly rusted' : k > .1 ? 'Water and air: rusting' : 'Water and air', 'Boiled water, sealed: no oxygen', 'Zinc coated: zinc goes first'][s.c], 180, 30, { big: 1, size: 28, col: g.a }); g.text(`Day ${s.d}`, 180, 228, { size: 18, w: 700 });
+      }, ctl: [{ k: 'c', label: 'Conditions', opts: ['Dry', 'Wet', 'No oxygen', 'Zinc'], val: 1 }, { k: 'd', label: 'Time', min: 0, max: 30, val: 14, fmt: v => v + ' days' }] } }],
+  q: { q: 'In a zinc and copper battery, which way do electrons flow through the wire?', o: ['From zinc to copper', 'From copper to zinc', 'Both ways at once', 'They don’t, only ions move'], why: 'Zinc gives up electrons more easily, so they set off from the zinc and travel through the wire to the copper.' } },
 ] });

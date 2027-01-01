@@ -1,4 +1,33 @@
 SUBJECTS.push({ id: 'maths', name: 'Maths', topics: [
+{ id: 'percentages', name: 'Percentages', cards: [
+  { t: 'Percentages', p: '“Per cent” just means “out of a hundred”. To find a percentage of something, turn it into a decimal and multiply: 15% is 0.15. And it works both ways round: 8% of 50 is 50% of 8.',
+    f: 'part = ' + fr('%', '100') + ' × whole', eg: '<b>Example:</b> a 12.5% service charge on a £48 meal. 10% is £4.80 and 2.5% is £1.20, so £6.',
+    v: { alt: 'A grid of 100 squares with the chosen percentage filled in.',
+      draw(g, s) {
+        range(100).forEach(i => g.rect(22 + (i % 10) * 20, 22 + Math.floor(i / 10) * 20, 17, 17, i < s.p ? g.a : g.tone, null, 0, 3));
+        g.text(s.p + '%', 294, 66, { big: 1, size: 54, col: g.a }); g.text(`of £${s.w}`, 294, 106, { size: 18 }); g.text('is', 294, 132); g.text('£' + (s.p * s.w / 100).toFixed(2), 294, 164, { size: 24, w: 700 });
+        g.text(`${(s.p / 100).toFixed(2)} × ${s.w} = ${(s.p * s.w / 100).toFixed(2)}`, 180, 243, { math: 1, roman: 1, size: 20 });
+      }, ctl: [{ k: 'p', label: 'Percentage', min: 0, max: 100, val: 15, fmt: v => v + '%' }, { k: 'w', label: 'Of', min: 10, max: 200, step: 2, val: 48, fmt: v => '£' + v }] } },
+  { t: 'Up 20%, down 20%', p: 'That doesn’t get you back to the start, because the second 20% is taken from a bigger number. Percentage changes multiply, they don’t add. So treat each one as a multiplier.',
+    f: '1.2 × 0.8 = 0.96', eg: '<b>Example:</b> a share that falls 50% has to rise 100%, not 50%, to get back to where it was.',
+    v: { alt: 'Three bars showing 100, then a rise, then a fall.',
+      draw(g, s) {
+        const A = 100, B = A * (1 + s.u / 100), C = B * (1 - s.d / 100), k = 158 / 200, V = [[A, 'start', g.ink], [B, `up ${s.u}%`, g.a], [C, `down ${s.d}%`, g.b]];
+        V.forEach(([v, l, c], i) => { const x = 40 + i * 104; g.rect(x, 205 - v * k, 72, v * k, c); g.text(fx(v, v % 1 ? 1 : 0), x + 36, 205 - v * k - 15, { size: 19, w: 700 }); g.text(l, x + 36, 219, { size: 15 }); });
+        g.line(26, 205 - 100 * k, 334, 205 - 100 * k, g.ink, 1.5, [5, 5]); g.line(26, 205, 334, 205, g.ink, 3);
+        g.text(Math.abs(C - 100) < .05 ? 'Back where you started' : `${fx(Math.abs(C - 100))}% ${C < 100 ? 'below' : 'above'} where you started`, 180, 246, { size: 17, w: 700, col: g.a });
+      }, ctl: [{ k: 'u', label: 'Up', min: 0, max: 100, step: 5, val: 20, fmt: v => v + '%' }, { k: 'd', label: 'Down', min: 0, max: 100, step: 5, val: 20, fmt: v => v + '%' }] } },
+  { t: 'Adding fractions', p: 'You can only add slices that are the same size. So cut both fractions into smaller, matching slices first, then count them up. That shared slice size is the common denominator.',
+    f: '½ + ⅓ = ' + fr('3', '6') + ' + ' + fr('2', '6') + ' = ' + fr('5', '6'), eg: '<b>To multiply</b>, skip all that: times the tops, times the bottoms. Half of a third is a sixth.',
+    v: { alt: 'Two fraction bars recut into equal slices and added together.',
+      draw(g, s) {
+        const gcd = (a, b) => b ? gcd(b, a % b) : a, L = s.a * s.b / gcd(s.a, s.b), x = 24, w = 236, pa = L / s.a, pb = L / s.b, n = pa + pb, q = gcd(n, L);
+        const bar = (y, cuts, fills, lab) => { let at = 0; g.rect(x, y, w, 40, g.tone); fills.forEach(([f, c]) => { g.rect(x + at * w, y, f * w, 40, c); at += f; }); for (let i = 0; i <= cuts; i++) g.line(x + i * w / cuts, y, x + i * w / cuts, y + 40, g.bg, 2); g.text(lab, x + w + 14, y + 21, { al: 'left', size: 20, w: 700 }); };
+        bar(18, s.a, [[1 / s.a, g.a]], `1/${s.a}`); bar(76, s.b, [[1 / s.b, g.b]], `1/${s.b}`); g.text(`Recut into ${L} equal slices, then count`, x, 140, { al: 'left' });
+        bar(156, L, [[1 / s.a, g.a], [1 / s.b, g.b]], `${n}/${L}`); g.text(`${pa}/${L} + ${pb}/${L} = ${n}/${L}${q > 1 ? ` = ${n / q === L / q ? 1 : n / q + '/' + L / q}` : ''}`, 180, 232, { math: 1, roman: 1, size: 23, col: g.a });
+      }, ctl: [{ k: 'a', label: 'First', min: 2, max: 8, val: 2, fmt: v => '1/' + v }, { k: 'b', label: 'Second', min: 2, max: 8, val: 3, fmt: v => '1/' + v }] } }],
+  q: { q: 'A coat costs £60 after 25% off. What was the full price?', o: ['£80', '£75', '£85', '£90'], why: '£60 is 75% of the original, and 60 ÷ 0.75 = 80. Adding 25% back on to £60 gives £75, which is the classic mistake.' } },
+
 { id: 'algebra', name: 'Algebra', cards: [
   { t: 'Algebra', p: 'A letter is just a number you don’t know yet. An equation is a balanced scale: do the same thing to both sides and it stays balanced, until the letter is alone.',
     f: '3<i>x</i> + 2 = 11', eg: '<b>Example:</b> three coffees and a £2 tip cost £11. Take off the tip (£9), split by three: coffee is £3.',
@@ -224,4 +253,36 @@ SUBJECTS.push({ id: 'maths', name: 'Maths', topics: [
         g.line(30, 253, 330, 253, g.ink, 2); g.text(`${N} balls`, 20, 20, { al: 'left', size: 15 });
       }, ctl: [{ btn: 'Start again', fn: s => { s.b = []; s.h.fill(0); } }] } }],
   q: { q: 'You flip two fair coins. What’s the chance both land heads?', o: ['1 in 4', '1 in 2', '1 in 3', '1 in 8'], why: 'Half times half is a quarter. The four equally likely results are HH, HT, TH and TT.' } },
+
+{ id: 'statistics', name: 'Statistics', cards: [
+  { t: 'Statistics', p: 'Three ways to say “typical”. The mean adds everything and shares it out equally. The median is the middle one in order. The mode is the most common. One extreme value drags the mean, not the median.',
+    f: 'mean = ' + fr('total', 'how many'), eg: '<b>Example:</b> news reports use median pay, because a few huge salaries would make the mean look rosy.',
+    v: { alt: 'Salaries on a number line. Raising the boss’s pay drags the mean but not the median.',
+      draw(g, s) {
+        const P = [22, 25, 25, 28, 30, 34, 38, 41, s.b], mean = P.reduce((a, b) => a + b) / 9, med = [...P].sort((a, b) => a - b)[4], X = v => 24 + v / 300 * 312, n = {};
+        g.line(20, 140, 340, 140, g.ink, 3); [0, 100, 200, 300].forEach(v => { g.line(X(v), 140, X(v), 147, g.ink, 2); g.text(v ? `£${v}k` : '£0', X(v), 158, { size: 13 }); });
+        P.forEach((v, i) => { const k = Math.round(v / 9); n[k] = (n[k] || 0) + 1; g.circ(X(v), 142 - n[k] * 15, 6.5, i === 8 ? g.b : g.ink); }); g.text('boss', X(s.b), 142 - n[Math.round(s.b / 9)] * 15 - 16, { size: 14 });
+        const flag = (v, y, l, c) => { g.line(X(v), 138, X(v), y + 10, c, 3); g.text(`${l} £${Math.round(v)}k`, X(v) + 6, y, { al: 'left', size: 18, w: 700, col: c }); }; flag(mean, 52, 'Mean', g.a); flag(med, 26, 'Median', g.ink);
+        g.text(mean - med > 12 ? `${P.filter(v => v < mean).length} of the 9 earn less than the “average”` : 'Mean and median roughly agree', 180, 204, { size: 16 });
+        g.text('Mode: £25k (two people)', 180, 232, { size: 15 });
+      }, ctl: [{ k: 'b', label: 'The boss’s pay', min: 45, max: 300, step: 5, val: 200, fmt: v => `£${v}k` }] } },
+  { t: 'Correlation', p: 'When two things rise and fall together, they’re correlated. <i>r</i> runs from −1 to 1: near 0 means no pattern. But correlation never proves that one causes the other.',
+    f: '−1 ≤ <i>r</i> ≤ 1', eg: '<b>Example:</b> ice cream sales and drownings rise together. Ice cream isn’t dangerous: hot weather causes both.',
+    v: { alt: 'A scatter plot whose points tighten around a line as the correlation gets stronger.',
+      init(s) { const N = 70, z = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(TAU * Math.random()), st = a => { const m = a.reduce((p, q) => p + q) / N, d = Math.sqrt(a.reduce((p, q) => p + (q - m) ** 2, 0) / N); return a.map(v => (v - m) / d); };
+        s.x = st(range(N).map(z)); const e = range(N).map(z), c = s.x.reduce((p, v, i) => p + v * e[i], 0) / N; s.e = st(e.map((v, i) => v - c * s.x[i])); },
+      draw(g, s) {
+        const r = s.r, A = g.axes([30, 16, 332, 206], [-3, 3, -3, 3], { grid: [1, 1] }); g.clip(30, 16, 302, 190, () => { s.x.forEach((x, i) => g.circ(A.X(x), A.Y(r * x + Math.sqrt(1 - r * r) * s.e[i]), 5, g.ink)); });
+        if (Math.abs(r) > .15) A.plot(x => r * x, g.a, 4); const a = Math.abs(r); g.text(`r = ${fx(r)}: ${a < .15 ? 'no pattern' : (a < .5 ? 'weak' : a < .8 ? 'moderate' : a < 1 ? 'strong' : 'perfect') + (r > 0 ? ', rising together' : ', one rises as one falls')}`, 180, 236, { size: 17, w: 700, col: g.a });
+      }, ctl: [{ k: 'r', label: 'Correlation', min: -1, max: 1, step: .1, val: .8 }] } },
+  { t: 'How good is a poll?', p: 'Ask a random sample and you’ll be close to the truth, but not exact. Bigger samples miss by less. The catch: to halve the error, you need four times as many people.',
+    f: 'margin of error ≈ ' + fr('1', '√<i>n</i>'), eg: '<b>Example:</b> most polls ask about 1,000 people, so ±3%. A 51–49 lead is basically a coin toss.',
+    v: { alt: 'Twenty polls with error bars, compared with the true value of 52 per cent.',
+      init(s) { s.run = () => { s.t = 0; s.q = range(20).map(() => { let k = 0; for (let i = 0; i < s.n; i++) k += Math.random() < .52; return k / s.n * 100; }); }; s.run(); },
+      draw(g, s, dt) {
+        s.t += dt || 9; const X = v => 180 + (v - 52) * 7.4, m = 196 * Math.sqrt(.25 / s.n); let miss = 0; g.c.beginPath(); g.line(X(52), 26, X(52), 212, g.b, 4); g.text('truth: 52%', X(52), 14, { size: 14 });
+        g.clip(4, 20, 352, 196, () => s.q.forEach((v, i) => { if (s.t < i * .04) return; const bad = Math.abs(v - 52) > m, y = 33 + i * 9.2; miss += bad; g.line(X(v - m), y, X(v + m), y, bad ? g.a : g.ink, 2.5); g.circ(X(v), y, 3.5, bad ? g.a : g.ink); }));
+        [40, 50, 60].forEach(v => g.text(v + '%', X(v), 222, { size: 13 })); g.text(`±${fx(m)}%. ${miss} of 20 polls missed the truth`, 180, 247, { size: 16, w: 700, col: g.a });
+      }, ctl: [{ k: 'n', label: 'People asked', min: 50, max: 2000, step: 50, val: 200, on: s => s.run() }, { btn: 'Run 20 polls', fn: s => s.run() }] } }],
+  q: { q: 'Nine people earn £30,000 and one earns £1 million. What best describes typical pay?', o: ['The median', 'The mean', 'The highest', 'The range'], why: 'The median is £30,000. The mean is £127,000, which describes nobody.' } },
 ] });
