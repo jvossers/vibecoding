@@ -93,7 +93,7 @@ function quiz(topic) {
   const node = el('article', 'card intro'); node.append(el('div', 'head', '<h1>Half-<span>Life</span></h1>'));
   const st = stage(introViz, PAL.intro); node.append(st.node);
   node.append(el('div', 'txt', `<p>You learned all this once. Get the basics of science back, one moving diagram at a time.</p>
-    <ul class="how"><li>${touch ? svg('up') + ' Swipe up for the next topic' : svg('down') + ' Scroll or press the down arrow for the next topic'}</li><li>${touch ? svg('left') + ' Swipe left to go deeper into it' : svg('right') + ' Press the right arrow to go deeper into it'}</li></ul>`));
+    <ul class="how"><li>${touch ? svg('left') + ' Swipe left for the next topic' : svg('right') + ' Press the right arrow for the next topic'}</li><li>${touch ? svg('up') + ' Swipe up to go deeper into it' : svg('down') + ' Scroll or press the down arrow to go deeper into it'}</li></ul>`));
   addRow('intro', { id: 'start', name: 'Start' }, [{ node, st, name: 'Start' }]);
 }
 SUBJECTS.forEach(S => {
@@ -102,22 +102,22 @@ SUBJECTS.forEach(S => {
   const b = el('button', '', S.name); b.type = 'button'; b.onclick = () => go(S.first, 0); $('#tabs').append(b); S.tab = b;
 });
 
-/* ---------- navigation ---------- */
-let cur = null, cy = -1, cx = -1;
+/* ---------- navigation: topics run sideways, cards within a topic run downwards ---------- */
+let cur = null, topicAt = -1, cardAt = -1;
 const size = () => [feed.clientWidth, feed.clientHeight];
 function sync(force) {
   const [w, h] = size(); if (!w || !h) return;
-  const y = clamp(Math.round(feed.scrollTop / h), 0, rows.length - 1), row = rows[y], x = clamp(Math.round(row.sec.scrollLeft / w), 0, row.cards.length - 1);
-  if (y === cy && x === cx && !force) return;
-  cy = y; cx = x; row.x = x; cur = row.cards[x];
+  const y = clamp(Math.round(feed.scrollLeft / w), 0, rows.length - 1), row = rows[y], x = clamp(Math.round(row.sec.scrollTop / h), 0, row.cards.length - 1);
+  if (y === topicAt && x === cardAt && !force) return;
+  topicAt = y; cardAt = x; row.x = x; cur = row.cards[x];
   rows.forEach((r, i) => r.cards.forEach((c, j) => { c.node.inert = !(i === y && j === x); }));
   document.body.className = 's-' + row.subject;
   $('meta[name=theme-color]').content = PAL[row.subject].bg;
   SUBJECTS.forEach(S => S.id === row.subject ? S.tab.setAttribute('aria-current', 'true') : S.tab.removeAttribute('aria-current'));
-  const nx = rows[y + 1]; $('#down').innerHTML = nx ? `${svg('down')}<span>${nx.topic.name}</span>` : `${svg('up')}<span>Back to start</span>`;
-  $('#down').setAttribute('aria-label', nx ? `Next topic: ${nx.topic.name}` : 'Back to start');
-  const deeper = row.cards[x + 1], R = $('#right'); R.hidden = row.cards.length < 2; R.style.display = R.hidden ? 'none' : '';
-  R.className = deeper ? '' : 'back'; R.innerHTML = deeper ? `<span>${deeper.name}</span>${svg('right')}` : `${svg('left')}<span>Summary</span>`;
+  const nx = rows[y + 1]; $('#right').innerHTML = nx ? `<span>${nx.topic.name}</span>${svg('right')}` : `${svg('left')}<span>Back to start</span>`;
+  $('#right').setAttribute('aria-label', nx ? `Next topic: ${nx.topic.name}` : 'Back to start');
+  const deeper = row.cards[x + 1], R = $('#down'); R.style.visibility = row.cards.length < 2 ? 'hidden' : '';
+  R.className = deeper ? '' : 'back'; R.innerHTML = deeper ? `${svg('down')}<span>${deeper.name}</span>` : `${svg('up')}<span>Summary</span>`;
   R.setAttribute('aria-label', deeper ? `Go deeper: ${deeper.name}` : 'Back to summary');
   const P = $('#pips'); P.innerHTML = '';
   if (row.cards.length > 1) row.cards.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', c.name); if (i === x) b.setAttribute('aria-current', 'true'); b.onclick = () => go(y, i); P.append(b); });
@@ -126,17 +126,17 @@ function sync(force) {
   clearTimeout(sync.h); sync.h = setTimeout(() => { try { history.replaceState(null, '', y ? `#${row.topic.id}${x ? '/' + (x + 1) : ''}` : location.pathname + location.search); } catch {} }, 250);
 }
 function go(y, x, jump) {
-  y = clamp(y, 0, rows.length - 1); const r = rows[y], [w, h] = size(), far = Math.abs(y - cy) > 1;
+  y = clamp(y, 0, rows.length - 1); const r = rows[y], [w, h] = size(), far = Math.abs(y - topicAt) > 1;
   x = clamp(x ?? r.x, 0, r.cards.length - 1); const b = jump || calm || far ? 'instant' : 'smooth';
-  r.sec.scrollTo({ left: x * w, behavior: y === cy ? b : 'instant' }); feed.scrollTo({ top: y * h, behavior: b }); sync();
+  r.sec.scrollTo({ top: x * h, behavior: y === topicAt ? b : 'instant' }); feed.scrollTo({ left: y * w, behavior: b }); sync();
 }
 feed.addEventListener('scroll', () => sync(), { passive: true });
-$('#down').onclick = () => go(rows[cy + 1] ? cy + 1 : 0);
-$('#right').onclick = () => go(cy, rows[cy].cards[cx + 1] ? cx + 1 : 0);
+$('#right').onclick = () => go(rows[topicAt + 1] ? topicAt + 1 : 0);
+$('#down').onclick = () => go(topicAt, rows[topicAt].cards[cardAt + 1] ? cardAt + 1 : 0);
 addEventListener('keydown', e => {
   if ($('#index').open || e.altKey || e.ctrlKey || e.metaKey || e.target.type === 'range') return;
-  const k = { ArrowDown: [1, 0], PageDown: [1, 0], ArrowUp: [-1, 0], PageUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] }[e.key];
-  if (!k) return; e.preventDefault(); k[0] ? go(cy + k[0]) : go(cy, cx + k[1]);
+  const k = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], PageDown: [0, 1], ArrowUp: [0, -1], PageUp: [0, -1] }[e.key];
+  if (!k) return; e.preventDefault(); k[0] ? go(topicAt + k[0]) : go(topicAt, cardAt + k[1]);
 });
 /* One wheel or trackpad gesture moves one card. Left to itself, mandatory snapping pulls a single wheel notch straight back. */
 let wheelAt = 0, movedAt = 0;
@@ -145,11 +145,11 @@ feed.addEventListener('wheel', e => {
   e.preventDefault(); const now = performance.now(), gap = now - wheelAt; wheelAt = now;
   const side = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey, d = side ? e.deltaX || e.deltaY : e.deltaY;
   if (Math.abs(d) < 4 || now - movedAt < 450 || (gap < 90 && now - movedAt < 1400)) return;
-  movedAt = now; side ? go(cy, cx + Math.sign(d)) : go(cy + Math.sign(d));
+  movedAt = now; side ? go(topicAt + Math.sign(d)) : go(topicAt, cardAt + Math.sign(d));
 }, { passive: false });
 let wasW = 0, wasH = 0;
-new ResizeObserver(() => { const [w, h] = size(); if (w === wasW && h === wasH) return; wasW = w; wasH = h; if (cy < 0) return;
-  const y = cy, x = cx; rows.forEach(r => r.sec.scrollTo({ left: r.x * w, behavior: 'instant' })); go(y, x, true); }).observe(feed);
+new ResizeObserver(() => { const [w, h] = size(); if (w === wasW && h === wasH) return; wasW = w; wasH = h; if (topicAt < 0) return;
+  const y = topicAt, x = cardAt; rows.forEach(r => r.sec.scrollTo({ top: r.x * h, behavior: 'instant' })); go(y, x, true); }).observe(feed);
 
 /* ---------- index ---------- */
 const dlg = $('#index');
