@@ -4,42 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wi-Fi Analyser</title>
-<meta name="description" content="Use a simulated Android app that finds out what's wrong with your Wi-Fi, as you walk around a simulated home.">
-<meta name="theme-color" content="#131d38">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23131d38'/%3E%3Cpath d='M16 3v5M9 14a7 6 0 0 1 14 0z' stroke='%23ffc440' fill='%23ffc440' stroke-width='2'/%3E%3Cpath d='M12 18q4 4 8 0M9 22q7 6 14 0' stroke='%23ffc440' fill='none' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="description" content="Simulated Android Wi-Fi analyser: live channel graph, interference waterfall and signal traces for spotting networks that clash with yours.">
+<meta name="theme-color" content="#131a1b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131a1b'/%3E%3Cpath d='M3 26Q11-8 19 26' fill='none' stroke='%235598e7' stroke-width='3'/%3E%3Cpath d='M13 26Q21 4 29 26' fill='none' stroke='%23e8557a' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<button id="strip" type="button" aria-haspopup="dialog"></button>
-
 <main id="stage">
-  <section id="world" aria-label="Simulated home">
-    <div class="w-head">
-      <div>
-        <h1>Wi-Fi Analyser</h1>
-        <p>The phone runs the app. This house is what it measures. <b>Pick a room to walk there.</b></p>
-      </div>
-      <button id="w-close" type="button" aria-label="Back to the app"><span>Back to the app</span></button>
-    </div>
-    <div id="stories" role="group" aria-label="Situations to try"></div>
-    <p id="story-note" aria-live="polite"></p>
-    <div id="house"></div>
-    <div id="controls"></div>
-  </section>
-
   <section id="phone" aria-label="Phone running Wi-Fi Analyser">
     <div id="screen">
       <div id="status" aria-hidden="true"></div>
+      <header id="top"></header>
       <div id="app"></div>
       <nav id="nav" aria-label="App sections"></nav>
       <div id="snack" role="status" aria-live="polite"></div>
       <div id="overlay"></div>
     </div>
   </section>
+  <section id="bench" aria-label="Simulated radio environment">
+    <div class="b-head">
+      <div><h1>Simulated airspace</h1><p>There’s no real radio here. The phone scans these made-up access points. Drag the phone, or pick an access point to retune it.</p></div>
+      <button id="b-close" type="button" class="btn pri">Back to app</button>
+    </div>
+    <div id="plan"></div>
+    <div id="b-ctl"></div>
+  </section>
 </main>
+<script src="air.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
