@@ -32,6 +32,7 @@
     "halflife":      { "title": "Half-Life",              "group": "Teaching",     "description": "Swipe through the basics of maths, physics, chemistry and biology, one moving diagram at a time." },
     "fidget":        { "title": "Spiral Ball",            "group": "Toys & games", "description": "Orbit, pull apart and customise a 3D model of a twisted fidget ball, rebuilt from photos." },
     "geo":           { "title": "Geography Blackjack",    "group": "Toys & games", "description": "Fill a target country with other countries' land area without going over 100%." },
+    "hominins":      { "title": "Not Alone",              "group": "Explainers",   "description": "Slide through seven million years and see which human species lived where, as coastlines shift." },
     "http":          { "title": "HTTP Requests",          "group": "Teaching",     "description": "Ten click-along pages for watching HTTP requests in DevTools." },
     "juggling":      { "title": "Cascade",                "group": "Teaching",     "description": "Learn to juggle three balls from zero, with 3D hands, a beat to follow and fixes for common mistakes." },
     "lyric-beat-editor": { "title": "Cadence",          "group": "Tools",        "description": "Fit lyrics to a beat grid, then practise rapping them over a clap track." },
