@@ -3,7 +3,7 @@
 ## Project overview
 
 "Half-Life": a swipeable refresher on school and first-year science for adults who've forgotten it.
-Vertical swipe moves between topics, horizontal swipe drills into one. Vanilla HTML/CSS/JS, no build
+Horizontal swipe moves between topics, vertical swipe drills into one. Vanilla HTML/CSS/JS, no build
 step, no dependencies except Google Fonts. Open `index.html` directly to run it. Live at
 labs.vossers.com/halflife/
 
