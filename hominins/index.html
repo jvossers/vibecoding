@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16282c">
+<title>Not Alone: every kind of human, through time</title>
+<meta name="description" content="Drag through seven million years and see which human species were alive, and where, on a map whose coastlines move with the sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#16282c; --panel:#1b3136; --raise:#26424a; --line:#3a5860; --text:#f2f0e6; --muted:#a9bcbc; --first:#8fd694; --last:#ff8f70; --event:#f3cf6b;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--text);font:500 16px/1.35 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;font-variant-numeric:lining-nums tabular-nums}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--event);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#map{position:absolute;inset:0;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#map canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov{pointer-events:none}
+
+/* Milestone, on top of the map */
+#mile{position:relative;margin:calc(var(--st) + 8px) calc(var(--sr) + 8px) 0 calc(var(--sl) + 8px);display:flex;align-items:stretch;background:var(--panel);border-radius:14px;max-width:560px}
+#mile>button{flex:none;width:44px;display:grid;place-items:center;color:var(--muted)}
+#mile>button:disabled{opacity:.25}
+#mile svg,.tool svg,#play svg,.x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mbody{flex:1;min-width:0;padding:9px 0 10px;min-height:84px}
+#mwhen{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--c);font-weight:700}
+#mwhen svg{width:13px;height:13px;flex:none;fill:currentColor;stroke:none}
+#mtitle{font-weight:800;font-size:18px;line-height:1.15;margin:1px 0 2px}
+#mtext{font-size:14.5px;line-height:1.25;color:#d3dcd8}
+#mile.flash #mbody{animation:in .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+#tools{position:relative;align-self:flex-end;margin:8px calc(var(--sr) + 8px) 0 0;display:flex;flex-direction:column;gap:8px;z-index:1}
+.tool{width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center}
+.tool[aria-pressed=true]{color:var(--event)}
+#gap{flex:1;pointer-events:none}
+#app>#tools{pointer-events:auto}
+
+#panel{position:relative;background:var(--panel);padding:10px calc(var(--sr) + 14px) calc(var(--sb) + 10px) calc(var(--sl) + 14px);border-radius:18px 18px 0 0}
+#head{display:flex;align-items:center;gap:12px}
+#when{flex:1;min-width:0}
+#date{font-weight:800;font-size:32px;line-height:1;letter-spacing:-.01em;white-space:nowrap}
+#date small{font-size:17px;font-weight:700;letter-spacing:0;color:#d3dcd8}
+#count{font-size:15px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#play{width:48px;height:48px;border-radius:50%;background:var(--event);color:#1b2a2c;display:grid;place-items:center;flex:none}
+#play svg{fill:currentColor;stroke:none;width:24px;height:24px}
+#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:9px calc(-14px - var(--sr)) 8px calc(-14px - var(--sl));padding:0 14px;height:44px;align-items:center}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;position:relative;display:flex;align-items:center;gap:7px;padding:0 12px 0 9px;border-radius:9px;background:var(--raise);font-size:15.5px;font-style:italic;white-space:nowrap}
+.chip::after{content:"";position:absolute;inset:-4px 0}
+.chip i{width:14px;height:14px;border-radius:4px;background:var(--c);box-shadow:0 0 0 1.5px #fff5}
+.chip[aria-pressed=true]{background:var(--text);color:#16282c;font-weight:700}
+.none{font-size:15px;color:var(--muted);line-height:1.2}
+#tl{position:relative;height:104px;touch-action:none;cursor:ew-resize;border-radius:6px}
+#tl canvas{position:absolute;inset:0;width:100%;height:100%}
+
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;background:var(--text);color:#1b2a2c;border-radius:18px 18px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.25,1),visibility 0s .32s;padding:16px calc(var(--sr) + 18px) calc(var(--sb) + 18px) calc(var(--sl) + 18px);overflow-y:auto;overscroll-behavior:contain;z-index:5;-webkit-user-select:text;user-select:text}
+#sheet.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.25,1)}
+#sheet h2{margin:0 48px 2px 0;font-size:26px;line-height:1.08;font-weight:800}
+#sheet h2.sp{font-style:italic}
+#sheet h3{margin:18px 0 4px;font-size:17px}
+#sheet p{margin:8px 0;max-width:62ch;font-size:16.5px}
+#sheet .span{font-weight:700;color:var(--c)}
+#sheet dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0}
+#sheet dt{color:#566769}#sheet dd{margin:0;font-weight:700}
+#sheet ul{margin:4px 0;padding:0;list-style:none}
+#sheet li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #cfd2c6}
+#sheet li span:last-child{white-space:nowrap;color:#566769}
+.go{margin-top:12px;min-height:46px;padding:0 18px;border-radius:11px;background:#1b3136;color:var(--text);font-weight:700}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;display:grid;place-items:center}
+.key{display:flex;gap:10px;align-items:center;margin:6px 0}.key i{width:26px;height:18px;border-radius:4px;flex:none}
+#sheet a{color:#0b5f8a}
+
+@media(min-width:760px){
+  #mile{width:460px;margin:16px 0 0 16px}
+  #tools{position:absolute;top:8px;right:8px}
+  #panel{margin:0 16px 16px;border-radius:18px;padding:14px 20px}
+  #chips{margin-left:0;margin-right:0;padding:0}
+  #sheet{left:auto;right:16px;bottom:16px;top:16px;width:400px;max-height:none;border-radius:18px;transform:translateX(106%)}
+}
+@media(max-height:560px){
+  #mile{width:min(420px,60vw);margin-top:calc(var(--st) + 6px)}#mbody{min-height:0;padding:6px 0}#mtext{display:none}
+  #tools{position:absolute;top:0;right:0;flex-direction:row}
+  #panel{padding-top:6px;padding-bottom:calc(var(--sb) + 4px)}#chips{margin-top:2px;margin-bottom:2px}#tl{height:78px}#date{font-size:25px}#play{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map" role="img" aria-label="World map showing where each human species lived at the chosen time"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+  <section id="mile" aria-label="Milestone">
+    <button id="prev" aria-label="Previous milestone"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="mbody"><div id="mwhen"></div><div id="mtitle"></div><div id="mtext"></div></div>
+    <button id="next" aria-label="Next milestone"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <div id="tools">
+    <button class="tool" id="info" aria-label="About this map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
+    <button class="tool" id="follow" aria-pressed="true" aria-label="Move the map with the story"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
+  </div>
+  <div id="gap"></div>
+  <section id="panel" aria-label="Time">
+    <div id="head">
+      <div id="when"><div id="date"></div><div id="count"></div></div>
+      <button id="play" aria-label="Play"></button>
+    </div>
+    <div id="chips"></div>
+    <div id="tl" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="1000"><canvas id="tc"></canvas></div>
+  </section>
+</div>
+<aside id="sheet" aria-hidden="true"></aside>
+<script src="data.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), D2R = Math.PI/180;
+const clamp = (v,a,b) => v<a?a:v>b?b:v, lerp = (a,b,f) => a+(b-a)*f, smooth = f => f*f*(3-2*f);
+const byId = Object.fromEntries(SPECIES.map(s => [s.id,s]));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Time scale: stretched towards the present ---------- */
+const START = 7200, K = 60, LN = Math.log((START+K)/K);
+const posOf = t => 1 - Math.log((t+K)/K)/LN;
+const timeOf = p => p>=1 ? 0 : Math.max(0, K*Math.exp((1-p)*LN)-K);
+function fmt(t){
+  if (t < .05) return ['Today',''];
+  if (t >= 1000) return [(t/1000).toFixed(2)+' million','years ago'];
+  const y = t*1000, r = t>=100 ? 1000 : t>=10 ? 500 : 100;
+  return [(Math.round(y/r)*r || Math.round(y)).toLocaleString('en-GB'),'years ago'];
+}
+const short = t => t>=1000 ? +(t/1000).toFixed(2)+' million' : t===0 ? 'today' : Math.round(t*1000).toLocaleString('en-GB');
+const spanText = (a,b) => b===0 ? `${short(a)} years ago to today` : a>=1000&&b>=1000 ? `${+(a/1000).toFixed(2)}–${+(b/1000).toFixed(2)} million years ago` : `${short(a)}–${short(b)} years ago`;
+function track(arr, t, n){ // arr rows [time, ...values], descending; interpolated along the slider
+  if (t >= arr[0][0]) return arr[0].slice(1);
+  for (let i=1;i<arr.length;i++) if (t >= arr[i][0]){
+    const a=arr[i-1], b=arr[i], f=(posOf(t)-posOf(a[0]))/(posOf(b[0])-posOf(a[0]));
+    return a.slice(1).map((v,j)=>lerp(v,b[j+1],n?smooth(f):f));
+  }
+  return arr[arr.length-1].slice(1);
+}
+
+/* ---------- Ranges as distance fields, 1 cell per degree ---------- */
+const GW=360, GH=168, LIM=10;
+function field(shapes, lim=LIM){
+  const out = new Float32Array(GW*GH).fill(-lim);
+  for (const s of shapes){
+    const poly = Array.isArray(s[0]);
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    if (poly) for (const [x,y] of s){ x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y); }
+    else { x0=s[0]-s[2];x1=s[0]+s[2];y0=s[1]-s[2];y1=s[1]+s[2]; }
+    for (let la=Math.max(-84,Math.floor(y0-lim)); la<Math.min(84,y1+lim); la++){
+      const y=la+.5, row=83-la, lonPad=lim/Math.max(.3,Math.cos(y*D2R));
+      for (let lo=Math.floor(x0-lonPad); lo<x1+lonPad; lo++){
+        const x=lo+.5; let d;
+        if (!poly){ const kx=Math.cos(s[1]*D2R); d = s[2]-Math.hypot((x-s[0])*kx,y-s[1]); }
+        else {
+          const kx=Math.max(.3,Math.cos(y*D2R)); let m=1e9, inside=false;
+          for (let i=0,j=s.length-1;i<s.length;j=i++){
+            const ax=s[j][0],ay=s[j][1],bx=s[i][0],by=s[i][1];
+            if ((by>y)!==(ay>y) && x<(ax-bx)*(y-by)/(ay-by)+bx) inside=!inside;
+            const ex=(bx-ax)*kx,ey=by-ay,px=(x-ax)*kx,py=y-ay,h=clamp((px*ex+py*ey)/(ex*ex+ey*ey),0,1);
+            m=Math.min(m,(px-ex*h)**2+(py-ey*h)**2);
+          }
+          d=(inside?1:-1)*Math.sqrt(m);
+        }
+        const i=row*GW+(((lo+180)%360)+360)%360;
+        if (d>out[i]) out[i]=Math.min(d,lim);
+      }
+    }
+  }
+  return out;
+}
+const fieldOf = k => k.f || (k.f = field(k[1]));
+const frames = SPECIES.flatMap(s=>s.k);
+(function warm(i){ if(i<frames.length) setTimeout(()=>{ const t0=performance.now(); while(i<frames.length && performance.now()-t0<12) fieldOf(frames[i++]); warm(i); },4); })(0);
+
+const alive = t => SPECIES.filter(s => t<=s.from && t>=s.to);
+function presence(s,t){ // short fade at either end of a species' time
+  const p=posOf(t), a=posOf(s.from), b=posOf(s.to), w=Math.min(.006,(b-a)/4);
+  return clamp(Math.min(s.from===START?1:.6+(p-a)/w, s.to===0?1:.6+(b-p)/w),0,1);
+}
+function keyPair(s,t){
+  const k=s.k; let i=0; while(i<k.length-1 && t<k[i+1][0]) i++;
+  if (i===k.length-1 || t>=k[0][0]) return [k[i],k[i],0];
+  const a=k[i],b=k[i+1]; return [a,b,(posOf(t)-posOf(a[0]))/(posOf(b[0])-posOf(a[0]))];
+}
+
+/* ---------- Map rendering ---------- */
+const miller = la => 1.25*Math.asinh(Math.tan(.8*la*D2R))/D2R;
+const unmiller = y => Math.atan(Math.sinh(.8*y*D2R))/.8/D2R;
+const YMAX=miller(83.5), YMIN=miller(-80);
+const gl = $('gl').getContext('webgl2',{antialias:false,alpha:false});
+const VS=`#version 300 es
+in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`;
+const FS=`#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec2 res; uniform vec3 cam; uniform float sea, ice, messin, dpr; uniform float al[8]; uniform vec3 co[8];
+uniform sampler2D hT, rT, sA, sB, iT; out vec4 o;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  vec2 w = cam.xy + (gl_FragCoord.xy-res*.5)/cam.z;
+  float R=.017453293, lat=atan(sinh(.8*w.y*R))/.8/R;
+  vec2 uv=vec2((w.x+180.)/360.,(84.-lat)/168.);
+  float h=texture(hT,uv).r*255.-140.; vec2 re=texture(rT,uv).rg;
+  float lon=mod(w.x+180.,360.)-180.;
+  float shade=re.g-.5;
+  float depth=re.r<.502?pow((.502-re.r)*2.,2.)*7000.:0.;
+  float fw=max(fwidth(h),1.);
+  float land=smoothstep(-.5,.5,(h-sea)/fw);
+  float today=smoothstep(-.5,.5,h/fw);
+  // The Messinian salinity crisis: only the deep Mediterranean basins keep some brine
+  float med=step(-5.5,lon)*step(lon,36.3)*step(30.,lat)*step(lat,46.)*(1.-step(lon,2.)*step(43.3,lat))*(1.-step(26.5,lon)*step(40.3,lat));
+  float dry=med*messin*smoothstep(2500.,2300.,depth)*(1.-today);
+  float L=max(land,dry);
+  // sea
+  float dd=sqrt(clamp(depth/6500.,0.,1.));
+  vec3 c=mix(vec3(.27,.475,.50),vec3(.125,.235,.262),smoothstep(0.,.75,dd));
+  c+=shade*.10;
+  vec2 g=abs(fract(w/vec2(20.)+.5)-.5)*20.*cam.z/dpr; c+=.018*(1.-smoothstep(.4,1.1,min(g.x,abs(mod(lat+10.,20.)-10.)*cam.z/dpr)));
+  // land
+  float e=clamp((re.r-.502)*2.,0.,1.);
+  vec3 lc=mix(vec3(.80,.795,.70),vec3(.90,.875,.80),smoothstep(0.,.45,e)); lc=mix(lc,vec3(.82,.775,.69),smoothstep(.55,.9,e));
+  vec3 shelf=vec3(.66,.685,.53);
+  lc=mix(shelf,lc,today); lc=mix(lc,vec3(.87,.83,.74),dry);
+  lc+=shade*.52;
+  vec4 it=texture(iT,uv);
+  float n=(vn(w*.55)+vn(w*1.3)*.5-.75);
+  float iv=max((it.r-.5)*20., (it.g-.5)*50.-(1.-ice)*26.)+n*1.6;
+  float ic=smoothstep(-.3,.3,iv)*L;
+  lc=mix(lc,vec3(.955,.975,.985)+shade*.35,ic);
+  // species
+  float edge=n*1.3+(vn(w*2.1+9.)-.5)*.35; float pz=exp2(floor(log2(cam.z/dpr)+.5)); vec2 q=w*pz;
+  vec4 a=texture(sA,uv), b=texture(sB,uv); float pxd=cam.z/dpr;
+  float d[8]; d[0]=a.r;d[1]=a.g;d[2]=a.b;d[3]=a.a;d[4]=b.r;d[5]=b.g;d[6]=b.b;d[7]=b.a;
+  for(int i=0;i<8;i++){ if(al[i]<=0.) continue;
+    float s=((d[i]-.5)*20.+edge)*pxd;
+    float in_=smoothstep(-.7,.7,s), ang=.5+float(i)*.785;
+    float st=abs(fract(dot(q,vec2(cos(ang),sin(ang)))/8.)-.5)*8.;
+    float hatch=smoothstep(1.75,.85,st*pxd/pz);
+    float line=smoothstep(2.6,1.5,abs(s-1.2));
+    vec3 k=co[i]+shade*.25;
+    lc=mix(lc,k,al[i]*max(in_*(.34+.42*hatch),line*.95)*(1.-ic));
+  }
+  // coast
+  c=mix(c,lc,L);
+  float coast=1.-smoothstep(.5,1.6,abs(h-sea)/fw*1.1/max(dpr*.6,1.)); c=mix(c,vec3(.13,.22,.24),coast*.55*(1.-dry));
+  if(sea<-2.){ float old=1.-smoothstep(.3,1.2,abs(h)/fw); c=mix(c,vec3(.36,.42,.33),old*.45*land*(1.-ic)); }
+  float fade=smoothstep(84.,80.,lat)*smoothstep(-84.,-76.,lat);
+  c=mix(vec3(.086,.157,.173),c,fade);
+  o=vec4(c,1.);
+}`;
+let U={}, texA, texB, texI, ready=false;
+function shader(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function mkTex(unit,mip){ const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); return t; }
+const images={};
+function setupGL(){
+  const pr=gl.createProgram(); gl.attachShader(pr,shader(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const l=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+  for(const n of ['res','cam','sea','ice','messin','dpr','al','co','hT','rT','sA','sB','iT']) U[n]=gl.getUniformLocation(pr,n);
+  ['hT','rT','sA','sB','iT'].forEach((n,i)=>gl.uniform1i(U[n],i));
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+  ['height','relief'].forEach((n,i)=>{ mkTex(i,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[n]); gl.generateMipmap(gl.TEXTURE_2D); });
+  texA=mkTex(2); texB=mkTex(3); texI=mkTex(4);
+  const p=field(ICE.always), g=field(ICE.glacial,25), buf=new Uint8Array(GW*GH*4);
+  for(let i=0;i<GW*GH;i++){ buf[i*4]=(p[i]/20+.5)*255; buf[i*4+1]=(g[i]/50+.5)*255; }
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,GW,GH,0,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+  rangeKey=''; ready=true; dirty=true;
+}
+let rangeKey=''; const bufA=new Uint8Array(GW*GH*4), bufB=new Uint8Array(GW*GH*4);
+function uploadRanges(list){
+  const pairs=list.map(s=>keyPair(s,T)), key=list.map((s,i)=>s.id+pairs[i][0][0]+':'+pairs[i][2].toFixed(4)).join();
+  if(key===rangeKey) return; rangeKey=key;
+  bufA.fill(0); bufB.fill(0);
+  pairs.forEach(([a,b,f],i)=>{ const A=fieldOf(a),B=fieldOf(b),out=i<4?bufA:bufB; for(let n=0,o=i%4;n<A.length;n++,o+=4) out[o]=((A[n]+(B[n]-A[n])*f)/20+.5)*255; });
+  [[2,texA,bufA],[3,texB,bufB]].forEach(([u,t,b])=>{ gl.activeTexture(gl.TEXTURE0+u); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,GW,GH,0,gl.RGBA,gl.UNSIGNED_BYTE,b); });
+}
+const rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+
+/* ---------- State ---------- */
+let T=START, sel=null, following=true, dirty=true, playing=false, glide=null, hold=0, curM=null, aliveKey='';
+let W=0,H=0,DPR=1, box={t:0,b:0};               // box: the part of the map not covered by panels
+const cam={x:24,y:8,z:5};
+function viewTarget(){
+  const [lo,la,span]=track(VIEW,T,true), h=box.b-box.t;
+  let z=Math.min(W/span, h/Math.min(span*.95,190));
+  const y=miller(la); return {x:lo, y, z};
+}
+function size(){
+  W=innerWidth; H=innerHeight; DPR=Math.min(devicePixelRatio||1,2.5);
+  for(const c of [$('gl'),$('ov')]){ c.width=Math.round(W*DPR); c.height=Math.round(H*DPR); }
+  const tl=$('tl').getBoundingClientRect(); $('tc').width=Math.round(tl.width*DPR); $('tc').height=Math.round(tl.height*DPR);
+  const m=$('mile').getBoundingClientRect(); box={t:W>=760||H<=560?10:m.top+128, b:$('panel').getBoundingClientRect().top};
+  if(following) Object.assign(cam,viewTarget()); limit(); dirty=true;
+}
+const midY = () => (box.t+box.b)/2;
+const sx = lon => { let d=((lon-cam.x+180)%360+360)%360-180; return W/2+d*cam.z; };
+const sy = lat => midY()-(miller(lat)-cam.y)*cam.z;
+function limit(){
+  cam.z=clamp(cam.z, W/360, Math.max(W/18,60));
+  const hh=(box.b-box.t)/2/cam.z, lo=YMIN+hh, hi=YMAX-hh;
+  cam.y = lo>hi ? clamp(cam.y,hi,lo) : clamp(cam.y,lo,hi);
+  cam.x=((cam.x+180)%360+360)%360-180;
+}
+
+/* ---------- Draw ---------- */
+// A label points at its keyframe anchor, or at the middle of the largest patch if that spot is not inhabited right now
+function anchor(s){
+  const [a,b,f]=keyPair(s,T), A=fieldOf(a), B=fieldOf(b), v=i=>A[i]+(B[i]-A[i])*f;
+  for(const q of f<.5?[a[2],b[2]]:[b[2],a[2]]) if(v(Math.floor(84-q[1])*GW+Math.floor(q[0]+180)%GW)>.6) return q;
+  let m=-99,n=0; for(let i=0;i<A.length;i++){ const k=v(i); if(k>m){m=k;n=i;} }
+  return [n%GW-179.5, 83.5-Math.floor(n/GW)];
+}
+const octx=$('ov').getContext('2d'); let hits=[], pulse=false;
+const FONT='"Alegreya Sans","Gill Sans",sans-serif';
+function draw(){
+  const list=alive(T).slice(0,8), sea=track(SEA,T)[0];
+  gl.viewport(0,0,W*DPR,H*DPR); uploadRanges(list);
+  gl.uniform2f(U.res,W*DPR,H*DPR);
+  gl.uniform3f(U.cam,cam.x,cam.y+(midY()-H/2)/cam.z,cam.z*DPR);
+  gl.uniform1f(U.sea,Math.min(sea,0)+.01); gl.uniform1f(U.dpr,DPR);
+  gl.uniform1f(U.ice,T>2700?0:clamp((-sea-15)/105,0,1));
+  gl.uniform1f(U.messin,clamp(Math.min((5970-T)/120,(T-5330)/15),0,1));
+  const al=new Float32Array(8), co=new Float32Array(24);
+  list.forEach((s,i)=>{ al[i]=presence(s,T)*(sel&&sel!==s.id&&list.some(q=>q.id===sel)?.22:1); co.set(rgb(s.color),i*3); });
+  gl.uniform1fv(U.al,al); gl.uniform3fv(U.co,co); gl.drawArrays(gl.TRIANGLES,0,3);
+  overlay(list);
+}
+function overlay(list){
+  const c=octx; c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,W,H); hits=[]; pulse=false;
+  // fossil sites
+  c.font='500 13px '+FONT; c.textBaseline='middle'; c.textAlign='left';
+  for(const s of list) for(const [name,lo,la,a,b] of s.sites){
+    if(T>a*1.03||T<b*.97||(sel&&sel!==s.id)) continue; const x=sx(lo),y=sy(la);
+    if(y<box.t||y>box.b) continue;
+    c.beginPath(); c.arc(x,y,4,0,7); c.fillStyle='#fff'; c.fill(); c.lineWidth=2.5; c.strokeStyle=s.color; c.stroke();
+    if(sel===s.id||cam.z>18){ c.lineWidth=3.5; c.strokeStyle='#f4f1e4'; c.lineJoin='round'; const n=name.split(',')[0], w=c.measureText(n).width, tx=x+9+w>W-6?x-9-w:x+9; c.strokeText(n,tx,y); c.fillStyle='#1b2a2c'; c.fillText(n,tx,y); }
+    hits.push({x:x-16,y:y-16,w:32,h:32,s});
+  }
+  // milestone ring
+  if(curM && Math.abs(posOf(T)-posOf(curM.t))<.02 && curM.t>0){
+    const x=sx(curM.lon), y=sy(curM.lat), col={first:'#8fd694',last:'#ff8f70',event:'#f3cf6b'}[curM.kind];
+    const ph=calm?.35:(performance.now()/1400)%1;
+    if(y>box.t&&y<box.b) for(const [r,w,k,o] of [[11,5,'#16282c',.9],[11,2.5,col,1],[11+ph*18,2.5,col,1-ph]]){ c.globalAlpha=o; c.beginPath(); c.arc(x,y,r,0,7); c.lineWidth=w; c.strokeStyle=k; c.stroke(); }
+    c.globalAlpha=1; pulse=!calm;
+  }
+  // name labels, nudged apart
+  c.font='italic 700 15px '+FONT;
+  const lab=[];
+  for(const s of list){
+    if(sel&&sel!==s.id&&list.some(q=>q.id===sel)) continue;
+    const [lo,la]=anchor(s), ax=sx(lo), ay=sy(la);
+    if(ax<-10||ax>W+10||ay<box.t-10||ay>box.b+10) continue;
+    const w=c.measureText(s.short).width+27; lab.push({s,ax,ay,w,h:26,x:clamp(ax+20,6,W-w-6),y:ay-13});
+  }
+  lab.sort((p,q)=>p.ay-q.ay||p.ax-q.ax);
+  const top=box.t+6, bot=box.b-32, right=$('tools').getBoundingClientRect();
+  for(let it=0;it<30;it++){
+    for(let i=0;i<lab.length;i++) for(let j=i+1;j<lab.length;j++){ const p=lab[i],q=lab[j];
+      if(p.x<q.x+q.w+4&&q.x<p.x+p.w+4){ const o=p.y+30-q.y; if(o>0&&o<60){ p.y-=o/2; q.y+=o/2; } } }
+    for(const p of lab){ if(p.x+p.w>right.left-4 && p.y<right.bottom+4 && right.width) p.x=right.left-6-p.w; p.y=clamp(p.y,top,bot); }
+  }
+  for(const p of lab){ c.globalAlpha=Math.max(.85,presence(p.s,T));
+    c.beginPath(); c.moveTo(p.ax,p.ay); c.lineTo(p.x+6,p.y+13); c.lineWidth=4; c.strokeStyle='#16282c'; c.stroke(); c.lineWidth=2; c.strokeStyle='#fff'; c.stroke();
+    c.beginPath(); c.arc(p.ax,p.ay,3.5,0,7); c.fillStyle='#16282c'; c.fill();
+    c.beginPath(); c.roundRect(p.x,p.y,p.w,p.h,7); c.fillStyle='#1b3136'; c.fill();
+    c.beginPath(); c.roundRect(p.x+7,p.y+7.5,11,11,3); c.fillStyle=p.s.color; c.fill(); c.lineWidth=1.2; c.strokeStyle='#ffffff88'; c.stroke();
+    c.fillStyle='#f2f0e6'; c.fillText(p.s.short,p.x+22,p.y+13.5); hits.unshift({x:p.x-4,y:p.y-5,w:p.w+8,h:36,s:p.s}); }
+  c.globalAlpha=1;
+}
+
+/* ---------- Timeline ---------- */
+const lanes=(()=>{ const ends=[]; const o=SPECIES.slice().sort((a,b)=>b.from-a.from);
+  for(const s of o){ const a=posOf(s.from), b=Math.max(posOf(s.to),a+.012); let i=ends.findIndex(e=>e<a-.006); if(i<0) i=ends.length; ends[i]=b; s.lane=i; } return ends.length; })();
+const tctx=$('tc').getContext('2d');
+function drawTL(){
+  const c=tctx, w=$('tc').width/DPR, h=$('tc').height/DPR; c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,w,h);
+  const y0=17, y1=h-19, lh=(y1-y0)/lanes, px=posOf(T)*w;
+  c.fillStyle='#14262a'; c.beginPath(); c.roundRect(0,y0-3,w,y1-y0+6,5); c.fill();
+  c.font='500 13px '+FONT; c.textBaseline='alphabetic';
+  for(const [t,l] of [[7200,''],[5000,'5m'],[3000,'3m'],[2000,'2m'],[1000,'1m'],[500,'500k'],[200,'200k'],[100,'100k'],[40,'40k'],[0,'now']]){
+    const x=posOf(t)*w; if(t&&t<7200){ c.fillStyle='#2c474d'; c.fillRect(x-.5,y0-3,1,y1-y0+6); }
+    c.fillStyle='#a9bcbc'; c.textAlign=t===0?'right':'center'; c.fillText(l,x,h-2);
+  }
+  for(const s of SPECIES){ const a=posOf(s.from)*w, b=Math.max(posOf(s.to)*w,a+4), on=T<=s.from&&T>=s.to;
+    c.globalAlpha=sel?(sel===s.id?1:.25):on?1:.62; c.fillStyle=s.color; c.beginPath(); c.roundRect(a,y0+s.lane*lh+.75,b-a,lh-1.5,Math.min(3,lh/2-1)); c.fill();
+    if(on||sel===s.id){ c.lineWidth=1.3; c.strokeStyle='#fff'; c.stroke(); } }
+  c.globalAlpha=1;
+  for(const m of MILESTONES){ const x=clamp(posOf(m.t)*w,4,w-4); c.fillStyle={first:'#8fd694',last:'#ff8f70',event:'#f3cf6b'}[m.kind]; glyph(c,m.kind,x,6,m===curM?5.5:3.2); }
+  c.fillStyle='#16282c'; c.fillRect(px-3,y0-6,6,y1-y0+12); c.fillStyle='#fff'; c.fillRect(px-1.25,y0-6,2.5,y1-y0+12);
+  c.beginPath(); c.arc(px,y1+6,7,0,7); c.fill(); c.lineWidth=2.5; c.strokeStyle='#16282c'; c.stroke();
+}
+function glyph(c,kind,x,y,r){ c.beginPath(); if(kind==='event') c.arc(x,y,r*.85,0,7); else { const d=kind==='first'?-1:1; c.moveTo(x,y+d*r); c.lineTo(x+r,y-d*r*.8); c.lineTo(x-r,y-d*r*.8); c.closePath(); } c.fill(); }
+
+/* ---------- Text ---------- */
+const GLYPH={first:'<svg viewBox="0 0 12 12"><path d="M6 1l5.5 10H.5z"/></svg>',last:'<svg viewBox="0 0 12 12"><path d="M6 11L.5 1h11z"/></svg>',event:'<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></svg>'};
+const WORD={first:'First appears',last:'Dies out',event:''};
+const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight'];
+function text(){
+  const [a,b]=fmt(T); $('date').innerHTML=a+(b?` <small>${b}</small>`:'');
+  const list=alive(T), n=list.length, key=list.map(s=>s.id).join()+sel;
+  $('count').textContent = n===0 ? 'No known fossils' : n===1 ? (list[0].id==='sapiens'&&T<40?'Only one kind of human: us':'One known species') : `${NUM[n]} known kinds alive at once`;
+  const tl=$('tl'); tl.setAttribute('aria-valuenow',Math.round(posOf(T)*1000)); tl.setAttribute('aria-valuetext',`${a} ${b}. ${list.map(s=>s.name).join(', ')||'No known fossils'}`);
+  if(key!==aliveKey){ aliveKey=key;
+    $('chips').innerHTML = n ? list.map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${sel===s.id}" style="--c:${s.color}"><i></i>${s.short}</button>`).join('') : '<span class="none">Our ancestors were alive, but nobody has found their bones from this time yet.</span>';
+  }
+  let m=MILESTONES[0]; for(const q of MILESTONES) if(q.t>=T-1e-6*Math.max(q.t,1)) m=q;
+  if(m!==curM){ curM=m; const el=$('mile'); $('mbody').style.setProperty('--c',`var(--${m.kind})`);
+    const f=fmt(m.t); $('mwhen').innerHTML=GLYPH[m.kind]+`<span>${WORD[m.kind]?WORD[m.kind]+', ':''}${(m.t?'about '+(m.t>=1000?+(m.t/1000).toFixed(2)+' million':Math.round(m.t*1000).toLocaleString('en-GB'))+' years ago':'now').replace(/^a/,WORD[m.kind]?'a':'A').replace(/^n/,'N')}</span>`;
+    $('mtitle').textContent=m.title; $('mtext').textContent=m.text;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  const i=MILESTONES.indexOf(m); $('prev').disabled=i===0&&T>=m.t; $('next').disabled=i===MILESTONES.length-1;
+}
+
+/* ---------- Loop ---------- */
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 4.5v15l12-7.5z"/></svg>', PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4.2v14H6zM13.8 5H18v14h-4.2z"/></svg>';
+function setPlay(v){ playing=v; $('play').innerHTML=v?PAUSE:PLAY; $('play').setAttribute('aria-label',v?'Pause':'Play'); hold=0; dirty=true; }
+function setT(t){ T=clamp(t,0,START); text(); dirty=true; }
+let last=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000||0); last=now;
+  if(glide){ const f=clamp((now-glide.t0)/glide.ms,0,1); setT(f===1?glide.to:timeOf(lerp(glide.a,posOf(glide.to),smooth(f)))); if(f===1) glide=null; }
+  else if(playing){
+    if(hold>0) hold-=dt; else { const was=curM, p=posOf(T)+dt/42; 
+      const nx=MILESTONES.find(m=>m.t<T-1e-6), np=nx?posOf(nx.t):1;
+      if(p>=np){ setT(nx?nx.t:0); hold=2.6; if(!nx||nx.t===0) setPlay(false); } else setT(timeOf(p)); }
+    dirty=true;
+  }
+  if(following){ const g=viewTarget(), f=calm?1:1-Math.exp(-dt*5); let dx=((g.x-cam.x+180)%360+360)%360-180;
+    if(Math.abs(dx)*cam.z>.3||Math.abs(g.y-cam.y)*cam.z>.3||Math.abs(g.z/cam.z-1)>.002){ cam.x+=dx*f; cam.y+=(g.y-cam.y)*f; cam.z*=Math.pow(g.z/cam.z,f); limitSoft(); dirty=true; } }
+  if(dirty&&ready){ dirty=false; draw(); drawTL(); }
+  else if(pulse&&ready) overlay(alive(T));
+  requestAnimationFrame(loop);
+}
+function limitSoft(){ cam.x=((cam.x+180)%360+360)%360-180; }
+function setFollow(v){ following=v; $('follow').setAttribute('aria-pressed',v); dirty=true; }
+function go(t){ setPlay(false); if(calm) setT(t); else glide={a:posOf(T),to:t,t0:performance.now(),ms:clamp(Math.abs(posOf(t)-posOf(T))*3500,350,1500)}; }
+
+/* ---------- Input ---------- */
+const tl=$('tl');
+const tlSet=e=>{ const r=tl.getBoundingClientRect(); let p=clamp((e.clientX-r.left)/r.width,0,1); if(p>.994)p=1; setT(timeOf(p)); };
+tl.addEventListener('pointerdown',e=>{ tl.setPointerCapture(e.pointerId); tl.drag=true; glide=null; setPlay(false); tlSet(e); });
+tl.addEventListener('pointermove',e=>{ if(tl.drag) tlSet(e); });
+for(const n of ['pointerup','pointercancel']) tl.addEventListener(n,()=>{ tl.drag=false; remember(); });
+tl.addEventListener('keydown',e=>{ const d={ArrowRight:.004,ArrowUp:.004,ArrowLeft:-.004,ArrowDown:-.004,PageUp:.04,PageDown:-.04}[e.key];
+  if(d||e.key==='Home'||e.key==='End'){ e.preventDefault(); glide=null; setPlay(false); setT(d?timeOf(clamp(posOf(T)+d,0,1)):e.key==='Home'?START:0); } });
+$('prev').onclick=()=>{ const ref=glide?glide.to:T, m=[...MILESTONES].reverse().find(m=>m.t>ref+1e-4); if(m) go(m.t); };
+$('next').onclick=()=>{ const ref=glide?glide.to:T, m=MILESTONES.find(m=>m.t<ref-1e-4); if(m) go(m.t); };
+$('play').onclick=()=>{ glide=null; if(!playing&&T<=0) setT(START); setPlay(!playing); };
+$('follow').onclick=()=>setFollow(!following);
+function remember(){ history.replaceState(null,'','#'+(+T.toPrecision(4))); }
+
+const map=$('map'), pts=new Map(); let moved=0, pinch=null;
+map.addEventListener('pointerdown',e=>{ map.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); if(pts.size===1) moved=0; pinch=null; });
+map.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) return;
+  const dx=e.clientX-p[0], dy=e.clientY-p[1]; moved+=Math.hypot(dx,dy); if(moved<6&&pts.size===1){ return; }
+  p[0]=e.clientX; p[1]=e.clientY; if(following) setFollow(false);
+  if(pts.size===1){ cam.x-=dx/cam.z; cam.y+=dy/cam.z; }
+  else { const [a,b]=[...pts.values()], q={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])};
+    if(pinch){ cam.x-=(q.x-pinch.x)/cam.z; cam.y+=(q.y-pinch.y)/cam.z; zoomAt(q.x,q.y,q.d/pinch.d); } pinch=q; moved=99; }
+  limit(); dirty=true; });
+const up=e=>{ if(!pts.delete(e.pointerId)) return; pinch=null; if(e.type==='pointerup'&&moved<6&&!pts.size) tap(e.clientX,e.clientY); };
+map.addEventListener('pointerup',up); map.addEventListener('pointercancel',up);
+map.addEventListener('wheel',e=>{ e.preventDefault(); setFollow(false); zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0016)); limit(); dirty=true; },{passive:false});
+function zoomAt(x,y,k){ const z=clamp(cam.z*k,W/360,Math.max(W/18,60)); cam.x+=(x-W/2)*(1/cam.z-1/z); cam.y-=(y-midY())*(1/cam.z-1/z); cam.z=z; }
+function tap(x,y){ const h=hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h); if(h) openSpecies(h.s.id); else if(sel||sheetOpen) closeSheet(); }
+$('chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(b) openSpecies(b.dataset.s); });
+
+/* ---------- Sheet ---------- */
+const sheet=$('sheet'); let sheetOpen=false, back=null;
+const CLOSE='<button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function show(html,color){ back=document.activeElement; sheet.innerHTML=CLOSE+html; sheet.style.setProperty('--c',color||'#1b2a2c'); sheet.scrollTop=0; sheet.classList.add('open'); sheet.setAttribute('aria-hidden','false'); sheetOpen=true; sheet.querySelector('.x').focus({preventScroll:true}); }
+function closeSheet(){ sheet.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); sheetOpen=false; sel=null; text(); dirty=true; if(back&&back.isConnected) back.focus({preventScroll:true}); }
+function openSpecies(id){ const s=byId[id]; setPlay(false); sel=id; text(); dirty=true;
+  show(`<h2 class="sp">${s.name}</h2><div class="span">${spanText(s.from,s.to)}</div><p>${s.text}</p>
+  <dl><dt>Brain</dt><dd>${s.brain}</dd><dt>Height</dt><dd>${s.height}</dd></dl>
+  <h3>Where the evidence comes from</h3><ul>${s.sites.map(q=>`<li><span>${q[0]}</span><span>${q[2+1]===q[4]?short(q[3]):q[3]>=1000&&q[4]>=1000?`${+(q[3]/1000).toFixed(2)}–${+(q[4]/1000).toFixed(2)}m`:q[3]>=1000?`${+(q[3]/1000).toFixed(2)}m–${q[4]}k`:`${q[3]}–${q[4]}k`}</span></li>`).join('')}</ul>
+  <button class="go" data-t="${s.from}">Go to when it appears</button>`,s.color); }
+$('info').onclick=()=>{ setPlay(false); show(`<h2>Not Alone</h2>
+  <p>For most of the last few million years, several kinds of human and near-human were alive at the same time. Drag the timeline to see who they were and where they lived. Tap a name to read more, and use the arrows at the top to step through the milestones.</p>
+  <h3>Reading the map</h3>
+  <div class="key"><i style="background:repeating-linear-gradient(45deg,#cc2f74 0 2px,#e3a3b8 2px 6px)"></i><span>The area a species probably lived in</span></div>
+  <div class="key"><i style="background:#fff;border:3px solid #cc2f74;width:16px;height:16px;border-radius:50%;margin:0 5px"></i><span>A site with key evidence from that time</span></div>
+  <div class="key"><i style="background:#a8af87"></i><span>Land then, sea today</span></div>
+  <div class="key"><i style="background:#f4f9fb;border:1px solid #aab"></i><span>Ice sheet</span></div>
+  <p>The timeline is stretched towards the present: the last 100,000 years get about a fifth of its width.</p>
+  <h3>How sure is this?</h3>
+  <p>The areas are informed sketches, not surveys. Some species are known from a single cave, and others from a handful of sites joined up by guesswork. “Appears” and “dies out” mean the oldest and youngest fossils found so far, so the real dates are wider. Experts disagree about which fossils are separate species.</p>
+  <p>Coastlines are redrawn from real seabed depths using an approximate sea-level history. Older swings are only indicative. Ice sheets are schematic. Continents are kept in today’s positions: they have moved by up to a few hundred kilometres in seven million years.</p>
+  <h3>Sources</h3>
+  <p>Dates follow the published literature and the <a href="https://humanorigins.si.edu/evidence/human-fossils/species" target="_blank" rel="noopener">Smithsonian Human Origins</a> species pages, updated with finds up to 2026: the <a href="https://www.nationalgeographic.com/science/article/ancient-human-origins-fossils-morocco" target="_blank" rel="noopener">Casablanca jaws</a>, the <a href="https://news.uchicago.edu/story/scientists-unearth-26-million-year-old-hominin-fossil-ethiopia" target="_blank" rel="noopener">Afar <i>Paranthropus</i></a>, the <a href="https://www.sci.news/othersciences/anthropology/yunxian-homo-erectus-14570.html" target="_blank" rel="noopener">redated Yunxian skulls</a>, the <a href="https://www.sciencenews.org/article/skull-first-denisovan-human-cousin" target="_blank" rel="noopener">Harbin skull</a> and the <a href="https://www.sciencenews.org/article/first-people-south-america-clovis" target="_blank" rel="noopener">Monte Verde debate</a>.</p>
+  <p>Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles on AWS</a> (Mapzen; includes ETOPO1, GMTED2010 and SRTM data courtesy of NOAA and the U.S. Geological Survey).</p>`); };
+sheet.addEventListener('click',e=>{ if(e.target.closest('.x')) closeSheet(); const g=e.target.closest('.go'); if(g){ const t=+g.dataset.t; closeSheet(); go(t===START?t:timeOf(posOf(t)+Math.min(.006,(posOf(0)-posOf(t))/4))); } });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetOpen) closeSheet(); });
+{ let y0=null; sheet.addEventListener('touchstart',e=>{ y0=sheet.scrollTop<=0?e.touches[0].clientY:null; },{passive:true}); sheet.addEventListener('touchend',e=>{ if(y0!==null&&e.changedTouches[0].clientY-y0>70) closeSheet(); }); }
+
+/* ---------- Start ---------- */
+const load=(n,src)=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>{ images[n]=i; ok(); }; i.onerror=()=>no(new Error('Could not load '+src)); i.src=src; });
+const fromHash=()=>{ const v=parseFloat(location.hash.slice(1)); return isFinite(v)?clamp(v,0,START):null; };
+setPlay(false); setT(fromHash() ?? 300); size();
+addEventListener('resize',size); addEventListener('hashchange',()=>{ const v=fromHash(); if(v!==null) setT(v); });
+if(document.fonts) document.fonts.ready.then(()=>{ size(); });
+const fail=m=>{ $('mtitle').textContent='The map could not be drawn'; $('mtext').textContent=m; };
+if(!gl) fail('This page needs WebGL 2, which this browser does not offer. The timeline and species notes still work.');
+else {
+  $('gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); ready=false; });
+  $('gl').addEventListener('webglcontextrestored',setupGL);
+  Promise.all([load('height','height.png'),load('relief','relief.webp')]).then(setupGL).catch(e=>{ console.error(e); fail('The terrain files did not load. Check your connection and reload.'); });
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
