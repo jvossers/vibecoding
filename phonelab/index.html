@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Lab: watch a coding agent test its own Android app</title>
+<meta name="description" content="Give a coding agent a task and watch it edit, build, install and test an Android app, then check its own work on the emulator screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Phone Lab</h1>
+  <p>A coding agent builds an Android app in a sandbox, then checks its own work on an emulator outside it.</p>
+  <ul class="key" aria-label="Key">
+    <li><i class="k-cmd"></i>Commands and files</li>
+    <li><i class="k-res"></i>Results</li>
+  </ul>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="View">
+  <button role="tab" data-tab="term">Terminal</button>
+  <button role="tab" data-tab="map">Machine</button>
+  <button role="tab" data-tab="phone">Phone</button>
+  <label><input type="checkbox" id="follow" checked> Follow</label>
+</nav>
+
+<main id="stage">
+  <section class="pane term" data-pane="term" data-n="term" aria-label="Terminal on Windows">
+    <div class="tbar"><b>Windows PowerShell</b><span>You are here</span></div>
+    <div id="log" tabindex="0" aria-label="Terminal output"></div>
+    <div id="chips"></div>
+    <form id="form">
+      <label for="inp" id="ps">&gt;</label>
+      <input id="inp" autocomplete="off" spellcheck="false" aria-label="Message to the agent">
+      <button type="button" id="stop">Interrupt</button>
+    </form>
+  </section>
+
+  <section class="pane map" data-pane="map" aria-label="What runs where">
+    <div class="room sandbox">
+      <h2>Docker Sandbox <small>Linux microVM</small></h2>
+      <div class="card agent" data-n="agent">
+        <div class="ch"><h3>Coding agent</h3><span id="agst"></span></div>
+        <div id="agbody"></div>
+        <label class="sw"><input type="checkbox" id="f-stub"><i></i>Make its fixes fail</label>
+      </div>
+      <div class="card build" data-n="build">
+        <div class="ch"><h3>MAUI build</h3></div>
+        <div id="bbody"></div>
+        <label class="sw"><input type="checkbox" id="f-build"><i></i>Break next build</label>
+      </div>
+    </div>
+    <div class="host">
+      <div class="tool" data-n="gate"><h3>Docker MCP gateway</h3><p id="t-gate"></p></div>
+      <div class="folder" data-n="folder"><h3>exchange <small>shared folder</small></h3><div id="files"></div></div>
+      <div class="tool" data-n="maestro"><h3>Maestro MCP server</h3><p id="t-maestro"></p></div>
+      <div class="tool" data-n="helper"><h3>PowerShell helper</h3><p id="t-helper"></p>
+        <label class="sw"><input type="checkbox" id="f-helper" checked><i></i><span id="l-helper">Running</span></label></div>
+      <div class="tool adb" data-n="adb"><h3>ADB on Windows</h3><p id="t-adb"></p></div>
+    </div>
+  </section>
+
+  <section class="pane room emu" data-pane="phone" aria-label="Android Emulator on Windows">
+    <h2>Android Emulator <small>on Windows</small>
+      <label class="sw"><input type="checkbox" id="f-emu" checked><i></i><span id="l-emu">On</span></label></h2>
+    <div id="phonebox"><div id="phone" data-n="phone"><div id="screen"></div></div></div>
+    <div class="tool driver" data-n="driver"><h3>Maestro driver</h3><p id="t-driver"></p></div>
+  </section>
+  <svg id="wires" aria-hidden="true"></svg>
+  <div id="packet" aria-hidden="true"></div>
+</main>
+
+<footer>
+  <div class="transport">
+    <div class="btns">
+      <button id="back" aria-label="Previous step" title="Previous step (←)"><svg viewBox="0 0 20 20"><path d="M15 4v12L7 10zM4 4h2v12H4z"/></svg></button>
+      <button id="play" aria-label="Pause"></button>
+      <button id="next" aria-label="Next step" title="Next step (→)"><svg viewBox="0 0 20 20"><path d="M5 4v12l8-6zM14 4h2v12h-2z"/></svg></button>
+      <button id="speed" aria-label="Playback speed">1×</button>
+      <button id="reset">Start over</button>
+    </div>
+    <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Scrub through what has happened">
+  </div>
+  <div class="now">
+    <ol id="phases"><li data-p="edit">Edit</li><li data-p="build">Build</li><li data-p="install">Install</li><li data-p="test">Test</li><li data-p="look">Look</li></ol>
+    <p id="cap" aria-live="polite"></p>
+  </div>
+  <div id="film" aria-label="Screenshot from each test run"></div>
+</footer>
+<script src="tasks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
